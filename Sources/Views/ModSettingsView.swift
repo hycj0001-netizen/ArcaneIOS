@@ -1,0 +1,46 @@
+import SwiftUI
+
+/// mod 层偏好设置页（对应 `ModPrefs` + `LibraryScreensKt` 的「界面和功能」「播放设置」）。
+struct ModSettingsView: View {
+    @EnvironmentObject private var modPrefs: ModPrefs
+
+    var body: some View {
+        List {
+            Section("界面") {
+                Picker("主题", selection: $modPrefs.globalTheme) {
+                    Text("黑曜石（深色）").tag("obsidian")
+                    Text("浅色").tag("light")
+                }
+                Picker("选集列表样式", selection: $modPrefs.episodeListMode) {
+                    Text("网格").tag("grid")
+                    Text("列表").tag("list")
+                }
+                HStack {
+                    Text("首页轮播高度")
+                    Slider(value: $modPrefs.homeHeroHeightPercent, in: 25...65, step: 1)
+                    Text("\(Int(modPrefs.homeHeroHeightPercent))%")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 40, alignment: .trailing)
+                }
+            }
+            Section("播放") {
+                Toggle("进入详情页自动播放", isOn: $modPrefs.detailAutoPlay)
+                Toggle("详情页下滑小窗播放", isOn: $modPrefs.detailPullPlay)
+                Toggle("长按画面 2 倍速", isOn: $modPrefs.longPressSpeed)
+                Toggle("预加载", isOn: $modPrefs.preloadEnabled)
+            }
+            Section("搜索") {
+                Toggle("默认精确搜索", isOn: $modPrefs.exactSearch)
+            }
+            Section("历史") {
+                Picker("观看历史上限", selection: $modPrefs.historyLimit) {
+                    Text("50 条").tag(50)
+                    Text("100 条").tag(100)
+                    Text("200 条").tag(200)
+                }
+            }
+        }
+        .navigationTitle("界面与功能")
+    }
+}

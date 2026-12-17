@@ -68,6 +68,9 @@ jobs:
             Sources/Models/CmsModels.swift \
             Sources/Models/TVBoxModels.swift \
             Sources/Models/LiveModels.swift \
+            Sources/Models/SearchModels.swift \
+            Sources/Models/EpisodeModels.swift \
+            Sources/Models/LineFollowModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \
@@ -85,6 +88,9 @@ jobs:
             Sources/Models/CmsModels.swift \
             Sources/Models/TVBoxModels.swift \
             Sources/Models/LiveModels.swift \
+            Sources/Models/SearchModels.swift \
+            Sources/Models/EpisodeModels.swift \
+            Sources/Models/LineFollowModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

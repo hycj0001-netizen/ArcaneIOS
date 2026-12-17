@@ -41,6 +41,9 @@ final class AppState: ObservableObject {
     @Published var searchKeyword: String = ""
     @Published var searchResults: [CmsVideo] = []
     @Published var searchState: LoadState = .idle
+    @Published var searchHistory: [SearchHistoryEntry] = []
+    @Published var pinnedSearchSiteKeys: Set<String> = []
+    @Published var searchGridMode: Bool = true
 
     @Published var history: [WatchHistoryItem] = []
 
@@ -65,6 +68,8 @@ final class AppState: ObservableObject {
     private let disabledSitesKey = "arcane.disabledSites.v1"
     private let favoritesKey = "arcane.favorites.v1"
     private let engineKey = "arcane.playbackEngine.v1"
+    private let pinnedSearchSitesKey = "arcane.pinnedSearchSites.v1"
+    private let searchGridKey = "arcane.searchGridMode.v1"
     private var nodeCancellables: [AnyCancellable] = []
 
     init() {
@@ -122,6 +127,13 @@ final class AppState: ObservableObject {
         }
         if let raw = UserDefaults.standard.string(forKey: engineKey), let e = PlaybackEngine(rawValue: raw) {
             playbackEngine = e
+        }
+        searchHistory = SearchHistoryStore.load()
+        if let saved = UserDefaults.standard.stringArray(forKey: pinnedSearchSitesKey) {
+            pinnedSearchSiteKeys = Set(saved)
+        }
+        if UserDefaults.standard.object(forKey: searchGridKey) != nil {
+            searchGridMode = UserDefaults.standard.bool(forKey: searchGridKey)
         }
         let host = NodeHost.shared
         host.$state.receive(on: RunLoop.main).sink { [weak self] s in self?.jsRuntimeState = s }.store(in: &nodeCancellables)
@@ -430,36 +442,112 @@ final class AppState: ObservableObject {
 
     // MARK: - 聚合搜索
 
+    /// 可搜索站源（用于搜索页的站源选择与「@源名」语法）。
+    var searchableSites: [TVBoxSite] {
+        sites.filter { $0.isCms && $0.searchable }
+    }
+
+    /// 搜索：支持 `@源名 关键词`（SiteSearch 只搜指定站源）与 `!关键词`（ExactSearch 精确搜索）。
     func search(_ keyword: String) async {
-        let kw = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
-        searchKeyword = kw
-        guard !kw.isEmpty else {
+        let raw = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
+        searchKeyword = raw
+        guard !raw.isEmpty else {
             searchResults = []
             searchState = .idle
             return
         }
-        let targets = sites.filter { $0.isCms && $0.searchable }
+        let query = SearchQuery.parse(raw)
+        guard !query.keyword.isEmpty else {
+            searchResults = []
+            searchState = .idle
+            return
+        }
+        let allTargets = searchableSites
+        let targets: [TVBoxSite]
+        if let siteName = query.siteName {
+            targets = allTargets.filter { $0.name == siteName || $0.key == siteName }
+        } else {
+            targets = allTargets
+        }
         guard !targets.isEmpty else {
             searchResults = []
-            searchState = .failed("当前订阅没有可用的 HTTP 采集站点（csp_ 爬虫源需要 M3 运行时）")
+            searchState = .failed(query.siteName != nil
+                ? "没有名为「\(query.siteName ?? "")」的可搜索站源"
+                : "当前订阅没有可用的 HTTP 采集站点（csp_ 爬虫源需要 M3 运行时）")
             return
         }
         searchState = .loading
         searchResults = []
+        // 记录搜索历史（去掉修饰符的原始关键词）
+        recordSearchHistory(query.raw)
         let limited = Array(targets.prefix(8))
         var all: [CmsVideo] = []
         await withTaskGroup(of: [CmsVideo].self) { group in
             for site in limited {
                 group.addTask {
-                    (try? await CmsClient.search(site: site, keyword: kw)) ?? []
+                    (try? await CmsClient.search(site: site, keyword: query.keyword)) ?? []
                 }
             }
             for await list in group {
                 all.append(contentsOf: list)
             }
         }
-        guard searchKeyword == kw else { return }
+        guard searchKeyword == raw else { return }
+        // 精确搜索：保留片名包含完整关键词的结果（不区分大小写）
+        if query.exact {
+            let kw = query.keyword.lowercased()
+            all = all.filter { $0.name.lowercased().contains(kw) }
+        }
         searchResults = all
         searchState = .loaded
+    }
+
+    // MARK: - 搜索历史
+
+    func recordSearchHistory(_ keyword: String) {
+        let k = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !k.isEmpty else { return }
+        var list = searchHistory.filter { $0.keyword != k }
+        list.insert(SearchHistoryEntry(keyword: k, date: Date()), at: 0)
+        searchHistory = Array(list.prefix(SearchHistoryStore.maxCount))
+        SearchHistoryStore.save(searchHistory)
+    }
+
+    func removeSearchHistory(_ keyword: String) {
+        searchHistory.removeAll { $0.keyword == keyword }
+        SearchHistoryStore.save(searchHistory)
+    }
+
+    func clearSearchHistory() {
+        searchHistory = []
+        SearchHistoryStore.save(searchHistory)
+    }
+
+    // MARK: - 站源收藏（置顶来源）
+
+    func isSearchSitePinned(_ site: TVBoxSite) -> Bool {
+        pinnedSearchSiteKeys.contains(site.key)
+    }
+
+    func togglePinnedSearchSite(_ site: TVBoxSite) {
+        if pinnedSearchSiteKeys.contains(site.key) {
+            pinnedSearchSiteKeys.remove(site.key)
+        } else {
+            pinnedSearchSiteKeys.insert(site.key)
+        }
+        UserDefaults.standard.set(Array(pinnedSearchSiteKeys), forKey: pinnedSearchSitesKey)
+    }
+
+    /// 置顶来源排在前面，其余保持原顺序。
+    var orderedSearchSites: [TVBoxSite] {
+        let all = searchableSites
+        let pinned = all.filter { pinnedSearchSiteKeys.contains($0.key) }
+        let rest = all.filter { !pinnedSearchSiteKeys.contains($0.key) }
+        return pinned + rest
+    }
+
+    func setSearchGridMode(_ grid: Bool) {
+        searchGridMode = grid
+        UserDefaults.standard.set(grid, forKey: searchGridKey)
     }
 }

@@ -144,5 +144,39 @@ let dup = "组,#genre#\nA,http://a/1\nA,http://a/1\n"
 check(LiveParser.parse(text: dup).count == 1, "直播频道去重")
 check(LiveParser.parse(text: "   ").isEmpty, "空直播文本返回空数组")
 
+// 12. 搜索语法（SearchQuery.parse）
+let q1 = SearchQuery.parse("  三体  ")
+check(q1.keyword == "三体" && q1.siteName == nil && !q1.exact, "普通搜索关键词")
+let q2 = SearchQuery.parse("@夸克 三体")
+check(q2.keyword == "三体" && q2.siteName == "夸克" && !q2.exact, "@源名 指定站源")
+let q3 = SearchQuery.parse("!三体")
+check(q3.keyword == "三体" && q3.exact && q3.siteName == nil, "! 精确搜索")
+let q4 = SearchQuery.parse("@夸克 !三体")
+check(q4.keyword == "三体" && q4.siteName == "夸克" && q4.exact, "@源名 + 精确搜索组合")
+let q5 = SearchQuery.parse("@没有空格的源名")
+check(q5.siteName == nil && q5.keyword == "@没有空格的源名", "无空格时 @ 不当作站源前缀")
+
+// 13. 集名工具（EpisodeNameTools）
+check(EpisodeNameTools.simplified("第1集 [HD]") == "第1集", "精简集名去掉方括号")
+check(EpisodeNameTools.simplified("【完结】第2集") == "第2集", "精简集名去掉中文方头括号")
+check(EpisodeNameTools.simplified("第3集（高清）") == "第3集", "精简集名去掉圆括号")
+check(EpisodeNameTools.number(from: "第12集") == 12, "解析「第12集」")
+check(EpisodeNameTools.number(from: "EP07") == 7, "解析「EP07」")
+check(EpisodeNameTools.number(from: "S01E05") == 5, "解析「S01E05」")
+check(EpisodeNameTools.number(from: "08") == 8, "解析纯数字集名")
+check(EpisodeNameTools.number(from: "正片") == nil, "无集号返回 nil")
+let eps3 = [CmsEpisode(name: "第1集", url: "u1"), CmsEpisode(name: "第2集", url: "u2"), CmsEpisode(name: "第3集", url: "u3")]
+check(EpisodeNameTools.index(ofEpisode: 2, in: eps3) == 1, "按集号找下标")
+check(EpisodeNameTools.ordered(eps3, order: .descending).first?.name == "第3集", "倒序排列")
+check(EpisodeNameTools.ordered(eps3, order: .ascending).first?.name == "第1集", "正序排列")
+check(EpisodeRange.clamp(0, in: eps3) == 1 && EpisodeRange.clamp(99, in: eps3) == 3, "跳转集号钳制到范围")
+check(EpisodeRange.clamp(1, in: []) == nil, "空剧集返回 nil")
+
+// 14. 线路徽章（LineBadge）
+check(LineBadge.badge(for: "蓝光1080P") == "蓝光", "蓝光线路徽章")
+check(LineBadge.badge(for: "4K HDR") == "4K", "4K 线路徽章")
+check(LineBadge.badge(for: "m3u8") == "HLS", "m3u8 徽章")
+check(LineBadge.badge(for: "普通线路") == nil, "普通线路无徽章")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

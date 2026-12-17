@@ -12,6 +12,9 @@ swiftc -swift-version 5 -O -o "$OUT" \
   "$ROOT/Sources/Models/CmsModels.swift" \
   "$ROOT/Sources/Models/TVBoxModels.swift" \
   "$ROOT/Sources/Models/LiveModels.swift" \
+  "$ROOT/Sources/Models/SearchModels.swift" \
+  "$ROOT/Sources/Models/EpisodeModels.swift" \
+  "$ROOT/Sources/Models/LineFollowModels.swift" \
   "$ROOT/Sources/Services/CmsParser.swift" \
   "$ROOT/Sources/Services/CmsClient.swift" \
   "$ROOT/Sources/Services/SubscriptionLoader.swift" \

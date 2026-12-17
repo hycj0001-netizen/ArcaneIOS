@@ -64,6 +64,11 @@ struct MineView: View {
                          : "当前构建未集成 MobileVLCKit：仅 AVPlayer 原生 HLS/MP4。")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                    NavigationLink {
+                        ModSettingsView()
+                    } label: {
+                        LabeledContent("界面与功能", value: "mod 偏好")
+                    }
                 }
 
                 Section("JS 爬虫运行时（M3）") {

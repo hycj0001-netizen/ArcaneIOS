@@ -5,6 +5,7 @@ import AVFoundation
 @MainActor
 struct ArcaneIOSApp: App {
     @StateObject private var appState = AppState()
+    @StateObject private var modPrefs = ModPrefs.shared
 
     init() {
         let session = AVAudioSession.sharedInstance()
@@ -16,7 +17,8 @@ struct ArcaneIOSApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(appState)
-                .preferredColorScheme(.dark)
+                .environmentObject(modPrefs)
+                .preferredColorScheme(modPrefs.globalTheme == "light" ? .light : .dark)
         }
     }
 }
