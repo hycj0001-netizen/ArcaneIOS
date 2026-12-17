@@ -74,7 +74,7 @@ struct DetailView: View {
                 }
             }
         }
-        .onChange(of: sourceIndex) { _, newValue in
+        .onChange(of: sourceIndex) { newValue in
             rememberLine(index: newValue)
         }
     }
