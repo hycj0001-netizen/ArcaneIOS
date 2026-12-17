@@ -16,6 +16,7 @@ swiftc -swift-version 5 -O -o "$OUT" \
   "$ROOT/Sources/Models/BadgeModels.swift" \
   "$ROOT/Sources/Models/DownloadModels.swift" \
   "$ROOT/Sources/Models/EpgModels.swift" \
+  "$ROOT/Sources/Models/PlaybackTrackModels.swift" \
   "$ROOT/Sources/Services/CmsParser.swift" \
   "$ROOT/Sources/Services/CmsClient.swift" \
   "$ROOT/Sources/Services/SubscriptionLoader.swift" \

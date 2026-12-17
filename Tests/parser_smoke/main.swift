@@ -272,5 +272,18 @@ check(EpgParser.parseDate("bad") == nil, "非法日期返回 nil")
 check(EpgParser.formatTime(nowInNews).hasSuffix(":30"), "时间格式化 HH:mm")
 check(EpgParser.formatTime(nowInNews).count == 5, "时间格式长度为 5")
 
+// 21. 轨道工具（TrackTools）
+check(TrackTools.audioName(name: "", language: "中文", index: 0) == "中文", "音轨名回退语言")
+check(TrackTools.audioName(name: "", language: "", index: 2) == "音轨 3", "音轨名回退序号")
+check(TrackTools.audioName(name: "国语", language: "zh", index: 0) == "国语", "音轨名优先")
+check(TrackTools.subtitleName(name: "", language: "英文", index: 1) == "英文", "字幕名回退语言")
+check(TrackTools.subtitleName(name: "", language: "", index: 0) == "字幕 1", "字幕名回退序号")
+check(TrackTools.isSelected(selectedIndex: 1, index: 1) && !TrackTools.isSelected(selectedIndex: 1, index: 0), "轨道选中状态")
+check(TrackTools.isSelected(selectedIndex: -1, index: 0) == false, "无选中")
+check(TrackTools.nextSelectedIndex(current: 0, candidate: 2, count: 3) == 2, "切换轨道索引")
+check(TrackTools.nextSelectedIndex(current: 0, candidate: 3, count: 3) == nil, "越界轨道索引返回 nil")
+check(TrackTools.languageDisplay("zh-Hans") == "中文" && TrackTools.languageDisplay("eng") == "英文" && TrackTools.languageDisplay("jpn") == "日文", "语言码中文显示")
+check(TrackTools.languageDisplay("xx") == "xx", "未知语言码原样返回")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

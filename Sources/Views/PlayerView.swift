@@ -15,6 +15,8 @@ final class PlayerController: ObservableObject {
     /// 当前播放进度/时长（秒），供进度条与信息面板展示。
     @Published var currentTime: Double = 0
     @Published var duration: Double = 0
+    /// 媒体轨道列表（字幕/音轨），来自 AVPlayerItem 的 asset tracks。
+    @Published var tracks: [MediaTrackInfo] = []
 
     private var statusCancellable: AnyCancellable?
     private var timeObserver: Any?
@@ -72,6 +74,7 @@ final class PlayerController: ObservableObject {
                     self.isReady = true
                     let d = item.duration.seconds
                     if d.isFinite { self.duration = d }
+                    self.reloadTracks(for: item)
                     if let seek = self.pendingSeek {
                         self.pendingSeek = nil
                         let target = CMTime(seconds: seek, preferredTimescale: 600)
@@ -150,6 +153,47 @@ final class PlayerController: ObservableObject {
         }
     }
 
+    // MARK: - 媒体轨道（字幕 / 音轨）
+
+    /// 读取 AVPlayerItem 的 asset 轨道并转为可展示列表。
+    func reloadTracks(for item: AVPlayerItem) {
+        var list: [MediaTrackInfo] = []
+        if let group = item.asset.mediaSelectionGroup(forMediaCharacteristic: .legible) {
+            for (i, option) in group.options.enumerated() {
+                let name = TrackTools.subtitleName(name: option.displayName, language: TrackTools.languageDisplay(option.extendedLanguageTag ?? option.locale?.languageCode ?? ""), index: i)
+                list.append(MediaTrackInfo(id: "sub-\(i)", kind: .subtitle, name: name, language: option.extendedLanguageTag ?? "", isDefault: option.isDefault, isSelected: option.isDefault))
+            }
+        }
+        if let group = item.asset.mediaSelectionGroup(forMediaCharacteristic: .audible) {
+            for (i, option) in group.options.enumerated() {
+                let name = TrackTools.audioName(name: option.displayName, language: TrackTools.languageDisplay(option.extendedLanguageTag ?? option.locale?.languageCode ?? ""), index: i)
+                list.append(MediaTrackInfo(id: "aud-\(i)", kind: .audio, name: name, language: option.extendedLanguageTag ?? "", isDefault: option.isDefault, isSelected: option.isDefault))
+            }
+        }
+        tracks = list
+    }
+
+    /// 切换字幕/音轨：把第 index 条 option 选中（index < 0 表示关闭字幕）。
+    func selectTrack(kind: TrackKind, index: Int) {
+        guard let item = player.currentItem else { return }
+        let characteristic: AVMediaCharacteristic = kind == .subtitle ? .legible : .audible
+        guard let group = item.asset.mediaSelectionGroup(forMediaCharacteristic: characteristic) else { return }
+        if index < 0 {
+            if kind == .subtitle { item.select(nil, in: group) }
+        } else if group.options.indices.contains(index) {
+            item.select(group.options[index], in: group)
+        }
+        let prefix = kind == .subtitle ? "sub-" : "aud-"
+        tracks = tracks.map { t in
+            var copy = t
+            if t.id.hasPrefix(prefix) {
+                let selected = t.id == "\(prefix)\(index)"
+                copy = MediaTrackInfo(id: t.id, kind: t.kind, name: t.name, language: t.language, isDefault: t.isDefault, isSelected: selected)
+            }
+            return copy
+        }
+    }
+
     private func stopPlayback() {
         if let obs = timeObserver {
             player.removeTimeObserver(obs)
@@ -197,7 +241,7 @@ struct PlayerView: View {
     @StateObject private var controller = PlayerController()
     @StateObject private var vlcController = VLCPlayerController()
     @State private var showingInfo = false
-    @State private var showLockHint = false
+    @State private var showingTracks = false
     @State private var holdingSpeed = false
 
     private let rates: [Double] = [0.75, 1.0, 1.25, 1.5, 2.0]
@@ -252,6 +296,13 @@ struct PlayerView: View {
         .onDisappear {
             controller.stop()
             vlcController.stop()
+        }
+        .sheet(isPresented: $showingTracks) {
+            PlayerTracksSheet(
+                controller: controller,
+                subtitles: controller.tracks.filter { $0.kind == .subtitle },
+                audios: controller.tracks.filter { $0.kind == .audio }
+            )
         }
         .sheet(isPresented: $showingInfo) {
             PlayerInfoSheet(
@@ -308,6 +359,11 @@ struct PlayerView: View {
                             Text(e.displayName + (e == appState.playbackEngine ? " ✓" : ""))
                         }
                     }
+                }
+                Button {
+                    showingTracks = true
+                } label: {
+                    Text("字幕 / 音轨")
                 }
                 Button("播放信息") { showingInfo = true }
             } label: {
@@ -389,6 +445,66 @@ struct PlayerView: View {
                 .padding(.vertical, 8)
             }
             .background(Color.black.opacity(0.35))
+        }
+    }
+}
+
+/// 字幕 / 音轨选择面板（对应 `PlayerScreenKt` 的字幕/音轨菜单）。
+struct PlayerTracksSheet: View {
+    @ObservedObject var controller: PlayerController
+    let subtitles: [MediaTrackInfo]
+    let audios: [MediaTrackInfo]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("字幕") {
+                    if subtitles.isEmpty {
+                        Text("该片源没有可选字幕轨道").foregroundStyle(.secondary)
+                    } else {
+                        ForEach(Array(subtitles.enumerated()), id: \.offset) { idx, track in
+                            Button {
+                                controller.selectTrack(kind: .subtitle, index: idx)
+                            } label: {
+                                HStack {
+                                    Text(track.name).foregroundStyle(.primary)
+                                    Spacer()
+                                    if track.isSelected {
+                                        Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                                    }
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                Section("音轨") {
+                    if audios.isEmpty {
+                        Text("该片源只有默认音轨").foregroundStyle(.secondary)
+                    } else {
+                        ForEach(Array(audios.enumerated()), id: \.offset) { idx, track in
+                            Button {
+                                controller.selectTrack(kind: .audio, index: idx)
+                            } label: {
+                                HStack {
+                                    Text(track.name).foregroundStyle(.primary)
+                                    Spacer()
+                                    if track.isSelected {
+                                        Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                                    }
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("字幕与音轨")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
+            }
         }
     }
 }

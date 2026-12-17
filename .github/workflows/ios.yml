@@ -77,6 +77,7 @@ jobs:
             Sources/Models/BadgeModels.swift \
             Sources/Models/DownloadModels.swift \
             Sources/Models/EpgModels.swift \
+            Sources/Models/PlaybackTrackModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \
