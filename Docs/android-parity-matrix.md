@@ -12,8 +12,8 @@
 | 详情（简介展开/收起、选集、换线、同片其它站源、TMDB 季/演员、猜你喜欢） | `DetailAndPersonKt`、`DetailEpisodesKt`、`DetailPage` | `DetailView` | 🟡 缺简介展开、选集倒序/跳转、其它站源搜索、猜你喜欢、演员 |
 | 播放器（内核切换、线路、选集、字幕、音轨、倍速、画中画、投屏、锁屏、跳过片头片尾、屏幕比例、长按倍速、弹幕） | `PlayerScreenKt`（3345 KB） | `PlayerView`（AVPlayer + VLC） | 🟡 有内核切换/倍速/选集/画中画/AirPlay；缺字幕/音轨菜单、锁屏、跳片头片尾、比例、长按倍速、弹幕 |
 | 直播（直播订阅、分组、节目单、咪咕、刷新、搜索直播源） | `LiveScreensKt`、`LiveView` | `LiveView` M3U/TXT 播放 | 🟡 缺节目单、直播订阅管理、分组解锁、搜索 |
-| 我的（观看活动、最近观看、追剧、日历、类型分布、刷剧 TOP3、观看时长统计） | `ProfileScreenKt`、`WatchLibraryScreensKt` | `MineView` | 🟡 缺观看活动/统计/追剧日历/模块管理 |
-| 设置/资料库（订阅、站源管理、播放设置、显示、缓存、备份恢复、TMDB、弹幕 API、Python 源、网页主页、主题、日志） | `LibraryScreensKt`（235 条文案） | `MineView` | 🟡 有订阅/站点/内核；缺主题、缓存、备份、TMDB、弹幕 API、网页主页、日志 |
+| 我的（观看活动、最近观看、追剧、日历、类型分布、刷剧 TOP3、观看时长统计） | `ProfileScreenKt`、`WatchLibraryScreensKt` | `MineView` + `WatchStatsView` | 🟡 观看活动统计已做（总数/今日/7天/本月/电影剧集/TOP3/类型分布）；缺追剧日历、观看时长 |
+| 设置/资料库（订阅、站源管理、播放设置、显示、缓存、备份恢复、TMDB、弹幕 API、Python 源、网页主页、主题、日志） | `LibraryScreensKt`（235 条文案） | `MineView` + `ModSettingsView` + `BackupView` | 🟡 有订阅/站点/内核/主题/备份恢复(JSON)；缺缓存、TMDB、弹幕 API、网页主页、日志 |
 | 数据模型 | `ArcaneModel`、`WatchEntry`、`PlayerSession` | `AppState`、`WatchHistoryItem` | 🟡 |
 | 爬虫/播放桥 | `spider`(182)、`node`(193)、`playback`(372) | `NodeHost`/`JSBridge`/`JSMessageServer` | 🟡 桥已通，csp_ 路由未接 |
 | 局域网/WebDAV/更新 | `lan`(21)、`WebDavStatusSection`、`update` | — | ⬜ |
