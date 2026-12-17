@@ -1,0 +1,12 @@
+# Xcode
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+build/
+*.xcarchive
+*.ipa
+# macOS
+.DS_Store
+# Generated plist (XcodeGen writes it from project.yml)
+Resources/Info.plist
