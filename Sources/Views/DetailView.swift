@@ -29,7 +29,6 @@ struct DetailView: View {
         EpisodeNameTools.ordered(episodes, order: episodeOrder)
     }
 
-    /// 当前选中的播放源下的影片（episodes 已按 sourceIndex 选好线路）。
     private var selectedVideo: CmsVideo {
         let eps = v.episodes
         return CmsVideo(
@@ -53,13 +52,30 @@ struct DetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                header
-                loadingRow
-                errorRow
-                introSection
-                sourceSection
-                episodeSection
-                recommendationsSection
+                DetailHeaderView(video: v, metaText: metaText)
+                if loading {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("正在获取播放地址…").font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                if let e = errorText {
+                    Text(e).font(.caption).foregroundStyle(.orange)
+                }
+                DetailIntroView(content: v.content, expanded: $introExpanded)
+                DetailSourcePickerView(playFrom: v.playFrom, sourceIndex: $sourceIndex, currentLineName: currentLineName)
+                DetailEpisodeSectionView(
+                    episodes: episodes,
+                    orderedEpisodes: orderedEpisodes,
+                    order: $episodeOrder,
+                    simplified: $simplifiedNames,
+                    jumpTarget: $jumpTarget,
+                    jumpError: jumpError,
+                    listMode: modPrefs.episodeListMode == "list",
+                    onJump: { jumpToEpisode() },
+                    onPlay: { ep in play(ep) }
+                )
+                DetailRecommendationsView(videos: appState.videos, currentId: v.id, siteKey: site.key, activeSiteKey: appState.activeSiteKey, site: site)
             }
             .padding()
         }
@@ -86,222 +102,6 @@ struct DetailView: View {
         }
     }
 
-    @ViewBuilder
-    private var loadingRow: some View {
-        if loading {
-            HStack(spacing: 8) {
-                ProgressView()
-                Text("正在获取播放地址…").font(.footnote).foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var errorRow: some View {
-        if let e = errorText {
-            Text(e).font(.caption).foregroundStyle(.orange)
-        }
-    }
-
-    // MARK: - 头部
-
-    private var header: some View {
-        HStack(alignment: .top, spacing: 12) {
-            PosterImage(url: v.pic, width: 110, height: 150)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(v.name).font(.title3.bold())
-                if !v.remark.isEmpty {
-                    Text(v.remark).font(.caption).foregroundStyle(.secondary)
-                }
-                if !metaText.isEmpty {
-                    Text(metaText).font(.caption).foregroundStyle(.secondary)
-                }
-                if !v.director.isEmpty {
-                    Text("导演：\(v.director)").font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                }
-                if !v.actor.isEmpty {
-                    Text("主演：\(v.actor)").font(.caption).foregroundStyle(.secondary).lineLimit(3)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-    }
-
-    // MARK: - 简介（展开/收起）
-
-    private var introSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if !v.content.isEmpty {
-                Text("简介").font(.headline)
-                Text(v.content)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(introExpanded ? nil : 3)
-                if v.content.count > 60 {
-                    Button(introExpanded ? "收起简介" : "展开简介") {
-                        withAnimation { introExpanded.toggle() }
-                    }
-                    .font(.caption)
-                }
-            }
-        }
-    }
-
-    // MARK: - 播放源（线路）
-
-    private var sourceSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if v.playFrom.count > 1 {
-                Picker("播放源", selection: $sourceIndex) {
-                    ForEach(Array(v.playFrom.enumerated()), id: \.offset) { item in
-                        Text(item.element + (LineBadge.badge(for: item.element).map { " · \($0)" } ?? "")).tag(item.offset)
-                    }
-                }
-                .pickerStyle(.menu)
-            }
-            if let badge = LineBadge.badge(for: currentLineName) {
-                Text("线路：\(currentLineName)（\(badge)）")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else if !currentLineName.isEmpty {
-                Text("线路：\(currentLineName)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    // MARK: - 选集
-
-    @ViewBuilder
-    private var episodeSection: some View {
-        if episodes.isEmpty {
-            if (detail != nil || video.episodes.isEmpty) && errorText == nil && !loading {
-                Text("该影片没有可播放的剧集列表")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        } else {
-            episodeSectionContent
-        }
-    }
-
-    private var episodeSectionContent: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            episodeHeaderRow
-            episodeJumpRow
-            if modPrefs.episodeListMode == "list" {
-                episodeList
-            } else {
-                episodeGrid
-            }
-        }
-    }
-
-    private var episodeHeaderRow: some View {
-        HStack {
-            Text("选集（\(episodes.count)）").font(.headline)
-            Spacer()
-            Button(episodeOrder == .ascending ? "倒序" : "正序") {
-                episodeOrder = episodeOrder == .ascending ? .descending : .ascending
-            }
-            .font(.caption)
-            Button(simplifiedNames ? "完整集名" : "精简集名") {
-                simplifiedNames.toggle()
-            }
-            .font(.caption)
-        }
-    }
-
-    private var episodeJumpRow: some View {
-        HStack(spacing: 6) {
-            TextField("跳转到第 N 集", text: $jumpTarget)
-                .keyboardType(.numberPad)
-                .textFieldStyle(.roundedBorder)
-                .frame(maxWidth: 140)
-            Button("跳转") { jumpToEpisode() }
-                .font(.caption)
-            if let e = jumpError {
-                Text(e).font(.caption2).foregroundStyle(.orange)
-            }
-        }
-    }
-
-    private var episodeGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 82), spacing: 8)], spacing: 8) {
-            ForEach(Array(orderedEpisodes.enumerated()), id: \.offset) { item in
-                Button {
-                    play(item.element)
-                } label: {
-                    Text(episodeTitle(item.element))
-                        .font(.footnote)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .padding(.horizontal, 4)
-                        .background(Color(uiColor: .secondarySystemBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    private var episodeList: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(Array(orderedEpisodes.enumerated()), id: \.offset) { item in
-                Button {
-                    play(item.element)
-                } label: {
-                    HStack {
-                        Text(episodeTitle(item.element))
-                            .font(.subheadline)
-                        Spacer()
-                        Image(systemName: "play.circle")
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    private func episodeTitle(_ ep: CmsEpisode) -> String {
-        simplifiedNames ? EpisodeNameTools.simplified(ep.name) : ep.name
-    }
-
-    // MARK: - 猜你喜欢
-
-    @ViewBuilder private var recommendationsSection: some View {
-        let recs = appState.videos.filter { $0.id != v.id && $0.siteKey == site.key }.prefix(12)
-        if !recs.isEmpty && appState.activeSiteKey == site.key {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("猜你喜欢").font(.headline)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(Array(recs)) { item in
-                            NavigationLink {
-                                DetailView(video: item, site: site)
-                            } label: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    PosterImage(url: item.pic, width: 100, height: 140)
-                                    Text(item.name)
-                                        .font(.caption)
-                                        .lineLimit(1)
-                                        .frame(width: 100, alignment: .leading)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // MARK: - 行为
-
     private func play(_ ep: CmsEpisode) {
         LineFollowStore.remember(siteKey: site.key, videoId: v.id, lineName: currentLineName)
         appState.recordWatch(video: selectedVideo, episode: ep)
@@ -326,7 +126,6 @@ struct DetailView: View {
         play(episodes[idx])
     }
 
-    /// 换线跟随：进入详情后若记住过线路名，自动切到该线路。
     private func applyFollowedLine() {
         guard v.playFrom.count > 1 else { return }
         if let saved = LineFollowStore.lineName(siteKey: site.key, videoId: v.id),
@@ -363,10 +162,225 @@ struct DetailView: View {
         }
     }
 
-    /// `DetailAuto`：进入详情页自动播放第一集（受 mod 偏好 `detail_autoplay` 控制）。
     private func maybeAutoPlay() {
         guard modPrefs.detailAutoPlay, !autoPlayed, let first = orderedEpisodes.first else { return }
         autoPlayed = true
         play(first)
+    }
+}
+
+// MARK: - 子视图（拆小，避免 SwiftUI 类型检查超时）
+
+private struct DetailHeaderView: View {
+    let video: CmsVideo
+    let metaText: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            PosterImage(url: video.pic, width: 110, height: 150)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(video.name).font(.title3.bold())
+                if !video.remark.isEmpty {
+                    Text(video.remark).font(.caption).foregroundStyle(.secondary)
+                }
+                if !metaText.isEmpty {
+                    Text(metaText).font(.caption).foregroundStyle(.secondary)
+                }
+                if !video.director.isEmpty {
+                    Text("导演：\(video.director)").font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
+                if !video.actor.isEmpty {
+                    Text("主演：\(video.actor)").font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+private struct DetailIntroView: View {
+    let content: String
+    @Binding var expanded: Bool
+
+    var body: some View {
+        if !content.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("简介").font(.headline)
+                Text(content)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(expanded ? nil : 3)
+                if content.count > 60 {
+                    Button(expanded ? "收起简介" : "展开简介") {
+                        withAnimation { expanded.toggle() }
+                    }
+                    .font(.caption)
+                }
+            }
+        }
+    }
+}
+
+private struct DetailSourcePickerView: View {
+    let playFrom: [String]
+    @Binding var sourceIndex: Int
+    let currentLineName: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if playFrom.count > 1 {
+                Picker("播放源", selection: $sourceIndex) {
+                    ForEach(Array(playFrom.enumerated()), id: \.offset) { item in
+                        Text(item.element + (LineBadge.badge(for: item.element).map { " · \($0)" } ?? "")).tag(item.offset)
+                    }
+                }
+                .pickerStyle(.menu)
+            }
+            if let badge = LineBadge.badge(for: currentLineName) {
+                Text("线路：\(currentLineName)（\(badge)）")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else if !currentLineName.isEmpty {
+                Text("线路：\(currentLineName)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private struct DetailEpisodeSectionView: View {
+    let episodes: [CmsEpisode]
+    let orderedEpisodes: [CmsEpisode]
+    @Binding var order: EpisodeOrder
+    @Binding var simplified: Bool
+    @Binding var jumpTarget: String
+    let jumpError: String?
+    let listMode: Bool
+    let onJump: () -> Void
+    let onPlay: (CmsEpisode) -> Void
+
+    var body: some View {
+        if episodes.isEmpty {
+            EmptyView()
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                headerRow
+                jumpRow
+                if listMode {
+                    episodeList
+                } else {
+                    episodeGrid
+                }
+            }
+        }
+    }
+
+    private var headerRow: some View {
+        HStack {
+            Text("选集（\(episodes.count)）").font(.headline)
+            Spacer()
+            Button(order == .ascending ? "倒序" : "正序") {
+                order = order == .ascending ? .descending : .ascending
+            }
+            .font(.caption)
+            Button(simplified ? "完整集名" : "精简集名") {
+                simplified.toggle()
+            }
+            .font(.caption)
+        }
+    }
+
+    private var jumpRow: some View {
+        HStack(spacing: 6) {
+            TextField("跳转到第 N 集", text: $jumpTarget)
+                .keyboardType(.numberPad)
+                .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 140)
+            Button("跳转", action: onJump)
+                .font(.caption)
+            if let e = jumpError {
+                Text(e).font(.caption2).foregroundStyle(.orange)
+            }
+        }
+    }
+
+    private var episodeGrid: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 82), spacing: 8)], spacing: 8) {
+            ForEach(Array(orderedEpisodes.enumerated()), id: \.offset) { item in
+                Button {
+                    onPlay(item.element)
+                } label: {
+                    Text(episodeTitle(item.element))
+                        .font(.footnote)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .padding(.horizontal, 4)
+                        .background(Color(uiColor: .secondarySystemBackground))
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var episodeList: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(orderedEpisodes.enumerated()), id: \.offset) { item in
+                Button {
+                    onPlay(item.element)
+                } label: {
+                    HStack {
+                        Text(episodeTitle(item.element))
+                            .font(.subheadline)
+                        Spacer()
+                        Image(systemName: "play.circle")
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func episodeTitle(_ ep: CmsEpisode) -> String {
+        simplified ? EpisodeNameTools.simplified(ep.name) : ep.name
+    }
+}
+
+private struct DetailRecommendationsView: View {
+    let videos: [CmsVideo]
+    let currentId: String
+    let siteKey: String
+    let activeSiteKey: String?
+    let site: TVBoxSite
+
+    var body: some View {
+        let recs = Array(videos.filter { $0.id != currentId && $0.siteKey == siteKey }.prefix(12))
+        if !recs.isEmpty && activeSiteKey == siteKey {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("猜你喜欢").font(.headline)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(recs) { item in
+                            NavigationLink {
+                                DetailView(video: item, site: site)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    PosterImage(url: item.pic, width: 100, height: 140)
+                                    Text(item.name)
+                                        .font(.caption)
+                                        .lineLimit(1)
+                                        .frame(width: 100, alignment: .leading)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
