@@ -72,9 +72,7 @@ struct HomeView: View {
     private var loadedView: some View {
         VStack(spacing: 0) {
             siteStrip
-            if !appState.categories.isEmpty {
-                categoryStrip
-            }
+            categoryStrip
             videoArea
         }
     }
@@ -106,6 +104,20 @@ struct HomeView: View {
     private var categoryStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
+                let latestSelected = appState.currentCategoryId == nil
+                Button {
+                    Task { await appState.selectLatest() }
+                } label: {
+                    Text("最新")
+                        .font(.footnote)
+                        .lineLimit(1)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(latestSelected ? Color.accentColor : Color(uiColor: .secondarySystemBackground))
+                        .foregroundStyle(latestSelected ? Color.white : Color.primary)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
                 ForEach(appState.categories) { cat in
                     Button {
                         Task { await appState.selectCategory(cat) }

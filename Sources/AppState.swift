@@ -304,11 +304,12 @@ final class AppState: ObservableObject {
             let cats = try await CmsClient.categories(site: site)
             guard activeSiteKey == site.key else { return }
             categories = cats
-            if let first = cats.first {
+            // 默认进「最新」（videolist 不带分类参数）；个别只支持按分类查询的源返回空时退回第一分类
+            currentCategoryId = nil
+            await loadVideos(categoryId: nil, page: 1, append: false)
+            if videos.isEmpty, contentState == .loaded, let first = cats.first {
                 currentCategoryId = first.id
                 await loadVideos(categoryId: first.id, page: 1, append: false)
-            } else {
-                await loadVideos(categoryId: nil, page: 1, append: false)
             }
         } catch {
             guard activeSiteKey == site.key else { return }
@@ -349,6 +350,14 @@ final class AppState: ObservableObject {
         resetContent()
         currentCategoryId = category.id
         await loadVideos(categoryId: category.id, page: 1, append: false)
+    }
+
+    /// 首页「最新」：不指定分类，拉取源站最新入库。
+    func selectLatest() async {
+        guard activeSite?.isCms == true else { return }
+        resetContent()
+        currentCategoryId = nil
+        await loadVideos(categoryId: nil, page: 1, append: false)
     }
 
     // MARK: - 直播

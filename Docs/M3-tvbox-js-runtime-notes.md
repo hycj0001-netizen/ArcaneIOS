@@ -1,0 +1,47 @@
+# M3 调研：APK 内嵌的 Node / TVBox JS 宿主（为 iOS 跑 csp_ 源做准备）
+
+来源：`Arcane mod_1.0.60beta107.apk` 的 `assets/node/payload.json`（12 个文件），
+已解出到工作区 `reference_apk_payload/` 供阅读（不随 iOS App 打包）。
+
+## payload 清单
+
+| 文件 | 大小 | 说明 |
+|---|---:|---|
+| `host.js` | 61 B | 入口：`require('./android-bootstrap.js'); require('./mac-host.js');` |
+| `android-bootstrap.js` | 342 B | 劫持 `Module._load`，在首次加载 `./bt/server.js` 时挂上 `android-playback.js` |
+| `android-playback.js` | 942 B | 把 `__ntPlayback` 查询参数转成 Android 播放头 `x-catpaw-playback-id` 请求头 |
+| `mac-host.js` | 87 KB / 1713 行 | 播放引擎宿主（“CatPaw 播放器 —— Node 引擎宿主脚本”），复用 macOS 版实现 |
+| `bt/server.js` + `bt/vendor.cjs` + `bt/thunder.cjs` | 16 KB + 739 KB + 55 KB | BitTorrent / 迅雷传输层，本地 HTTP 服务 |
+| `tvbox_js/host.js` | 14 KB / 301 行 | TVBox JS 爬虫会话宿主：按源维护 Worker、缓存目录 `js_cache`、token 鉴权、弹幕会话租约 |
+| `tvbox_js/worker.js` / `modern.js` / `network.js` / `io_worker.js` | 21 KB / 22 KB / 3.4 KB / 652 B | Worker 内运行爬虫 SDK、网络与 IO 桥 |
+| 另：`assets/node/tvbox_js/lib/` | — | `cat.js`、`cheerio.min.js`、`crypto-js.js`、`gbk.js`、`similarity.js`，取自 FongMi/TV（GPL-3.0，保留 LICENSE.fongmi） |
+
+`assets/node/PROVENANCE.json` 注明基线与版本：`ApplePLayer macOS current NativeProtectedRuntime.load(node)`、Node `22.20.0`；
+Android 侧只加了 loopback 弹幕 URI → 播放头这一处适配（即 `android-playback.js`）。
+
+## mac-host.js 用到的 Node 能力（决定了 iOS 侧不能只用 JavaScriptCore）
+
+- `async_hooks`（AsyncLocalStorage：播放生命周期 `catpaw.playbackLifetime`、代理网络计量）
+- `http` / `https` 的 `Server.prototype.emit`、`ServerResponse.prototype` 补丁：本地回环 HTTP 服务
+  - `/__catpaw/playback/open`、`/__catpaw/playback/release`
+  - `/__catpaw/proxy-network`
+  - `/__catpaw/hevc-vod/...`（HEVC VOD 分段重封装，单段上限 32 MB）
+  - `/__catpaw/hls/configure`、`/__catpaw/hls/media/<token>/root.m3u8`（HLS 广告过滤 + 清单改写，manifest 经 `Symbol.for('catpaw.hlsAdblock')` 处理）
+- `crypto`、`zlib`、`fs`、`path`、`worker_threads`、`diagnostics_channel`
+
+## 对 iOS 的结论
+
+1. 这套宿主依赖 Node 22 的真实模块与 `worker_threads`，**JavaScriptCore 走不通**，必须嵌入真正的 Node 运行时。
+2. 候选方案：`nodejs-mobile`（Node for iOS，提供 iOS 静态库/XCframework 与 `node_start` 等 C 接口）；
+   把 `payload.json` 展开成 `nodejs-project/` 作为 bundle 资源，Swift 侧启动 Node 线程，再按 `tvbox_js/host.js` 的 HTTP 契约（token 鉴权 + 本地端口）从 Swift 调用 `init / homeVideo / categoryContent / detailContent / searchContent / playerContent`。
+3. 原版 `tvbox_js/lib` 的 GPL-3.0 代码随包分发时要保留 LICENSE.fongmi 与声明。
+4. 工作量评估：Node 集成与 XcodeGen 配置（SPM/CocoaPods/XCFramework 三选一）约 3-5 天；宿主 HTTP 契约桥接与 csp_ 源冒烟约 1-2 周；
+   弹幕、hevc-vod、hls-adblock 属于增强项，可最后接。
+5. 与 M2 的关系：Android 的 libmpv 负责部分解码，iOS 侧 M2 选型仍是 KSPlayer / VLCKit / libmpv-darwin-build 三选一，与本篇的 Node 宿主互不阻塞。
+
+## 后续动作（M3 开工时）
+
+- [ ] 选定 nodejs-mobile 版本并生成 `nodejs-project/`（从 payload.json 还原）+ 启动封装 `NodeHost.swift`
+- [ ] 实现 `tvbox_js/host.js` 的最小 HTTP 契约客户端 `JsSpiderClient.swift`
+- [ ] Site `type=3` / `api=csp_xxx` 路由到 JsSpiderClient；保留 CMS 源路径
+- [ ] 本地回环端口白名单与 token 校验（防止其它 App 访问本地服务）
