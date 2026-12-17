@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var modPrefs: ModPrefs
 
     var body: some View {
         NavigationStack {
@@ -187,6 +188,8 @@ struct HomeView: View {
 
     private var videoGrid: some View {
         ScrollView {
+            homeHero
+            homeHistoryStrip
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 14) {
                 ForEach(appState.videos) { video in
                     if let site = appState.site(for: video.siteKey) {
@@ -218,6 +221,92 @@ struct HomeView: View {
         }
         .refreshable {
             await appState.reloadCurrentSite()
+        }
+    }
+
+    // MARK: - 首页轮播（Hero，对应 HomeScreenKt 轮播内容 / HeroHeight）
+
+    @ViewBuilder private var homeHero: some View {
+        let items = Array(appState.videos.prefix(5))
+        if items.count >= 2, let site = appState.activeSite {
+            TabView {
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    NavigationLink {
+                        DetailView(video: item, site: site)
+                    } label: {
+                        ZStack(alignment: .bottomLeading) {
+                            PosterImage(url: item.pic, height: heroHeight)
+                                .frame(maxWidth: .infinity)
+                            LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(item.name)
+                                    .font(.headline)
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                if !item.remark.isEmpty {
+                                    Text(item.remark)
+                                        .font(.caption)
+                                        .foregroundStyle(.white.opacity(0.8))
+                                        .lineLimit(1)
+                                }
+                            }
+                            .padding(12)
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .always))
+            .frame(height: heroHeight)
+            .padding(.horizontal, 10)
+            .padding(.bottom, 8)
+        }
+    }
+
+    private var heroHeight: CGFloat {
+        max(140, min(320, 320 * CGFloat(modPrefs.homeHeroHeightPercent / 100.0)))
+    }
+
+    // MARK: - 历史观看横条（对应 HomeScreenKt 的「历史观看」模块）
+
+    @ViewBuilder private var homeHistoryStrip: some View {
+        let recent = Array(appState.history.prefix(10))
+        if !recent.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("历史观看").font(.subheadline).fontWeight(.semibold)
+                    Spacer()
+                    NavigationLink("更多") { HistoryView() }
+                        .font(.caption)
+                }
+                .padding(.horizontal, 12)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(recent) { item in
+                            NavigationLink {
+                                PlayerView(video: item.video, episode: item.episode)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    PosterImage(url: item.video.pic, width: 96, height: 134)
+                                    Text(item.video.name)
+                                        .font(.caption2)
+                                        .lineLimit(1)
+                                        .frame(width: 96, alignment: .leading)
+                                    Text(item.episode.name)
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                        .frame(width: 96, alignment: .leading)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                }
+            }
+            .padding(.bottom, 10)
         }
     }
 }

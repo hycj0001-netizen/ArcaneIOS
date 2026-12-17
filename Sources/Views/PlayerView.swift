@@ -6,13 +6,15 @@ import MobileVLCKit
 #endif
 
 /// 对应 FongMi `PlayerActivity` 的播放内核状态机（AVPlayer 版）。
-/// 进度保存、倍速、续播都在这里；UI 只负责展示。
 final class PlayerController: ObservableObject {
     let player = AVPlayer()
     @Published var errorText: String?
     @Published var rate: Double = 1.0
     @Published var currentEpisodeIndex: Int = 0
     @Published var isReady: Bool = false
+    /// 当前播放进度/时长（秒），供进度条与信息面板展示。
+    @Published var currentTime: Double = 0
+    @Published var duration: Double = 0
 
     private var statusCancellable: AnyCancellable?
     private var timeObserver: Any?
@@ -30,7 +32,6 @@ final class PlayerController: ObservableObject {
         return v.episodes[currentEpisodeIndex]
     }
 
-    /// 是否为直播（直播不记录进度）。
     private var isLive: Bool = false
 
     func load(video: CmsVideo, episode: CmsEpisode, episodeIndex: Int = 0) {
@@ -43,6 +44,8 @@ final class PlayerController: ObservableObject {
         isReady = false
         rate = 1.0
         pendingSeek = nil
+        currentTime = 0
+        duration = 0
 
         let raw = episode.url.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalized = raw.hasPrefix("//") ? "https:" + raw : raw
@@ -67,6 +70,8 @@ final class PlayerController: ObservableObject {
                 guard let self = self else { return }
                 if status == .readyToPlay {
                     self.isReady = true
+                    let d = item.duration.seconds
+                    if d.isFinite { self.duration = d }
                     if let seek = self.pendingSeek {
                         self.pendingSeek = nil
                         let target = CMTime(seconds: seek, preferredTimescale: 600)
@@ -79,20 +84,21 @@ final class PlayerController: ObservableObject {
             }
         player.replaceCurrentItem(with: item)
 
-        // 每 2 秒记录一次播放进度（UserDefaults，key 为播放地址）
-        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 2, preferredTimescale: 600), queue: .main) { [weak self] time in
+        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 1, preferredTimescale: 600), queue: .main) { [weak self] time in
             guard let self = self, !self.isLive else { return }
             let t = time.seconds
-            let duration = self.player.currentItem?.duration.seconds ?? 0
+            let d = self.player.currentItem?.duration.seconds ?? 0
+            if t.isFinite {
+                self.currentTime = t
+                if d.isFinite && d > 0 { self.duration = d }
+            }
             if t.isFinite && t > 1 && t < 200000 {
-                // 临近片尾时不保存，下次从头播放
-                if duration.isFinite && duration > 30 && t > duration - 5 { return }
+                if d.isFinite && d > 30 && t > d - 5 { return }
                 UserDefaults.standard.set(t, forKey: key)
             }
         }
     }
 
-    /// 切到同一线路的下一集（保留倍速，从新一集已保存的进度继续）。
     func playNextEpisode() {
         guard let v = currentVideo, v.episodes.indices.contains(currentEpisodeIndex) else { return }
         let list = v.episodes[currentEpisodeIndex]
@@ -108,7 +114,6 @@ final class PlayerController: ObservableObject {
         return v.episodes[currentEpisodeIndex].indices.contains(currentEpisodeIndex + 1)
     }
 
-    /// 直播流：不记录进度，只做播放与失败提示。
     func loadLive(urlString: String) {
         isLive = true
         stopPlayback()
@@ -116,6 +121,8 @@ final class PlayerController: ObservableObject {
         isReady = false
         rate = 1.0
         pendingSeek = nil
+        currentTime = 0
+        duration = 0
         let raw = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: raw), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
             errorText = "直播地址无效：\(raw)"
@@ -143,7 +150,6 @@ final class PlayerController: ObservableObject {
         }
     }
 
-    /// 只清理观察者与当前条目，不重置控制器状态（load 内部调用）。
     private func stopPlayback() {
         if let obs = timeObserver {
             player.removeTimeObserver(obs)
@@ -160,7 +166,6 @@ final class PlayerController: ObservableObject {
     }
 }
 
-/// 自定义播放器视图：把 AVPlayer 的 layer 交给 UIView 承载，便于后续叠加自己的控制层。
 struct PlayerSurface: UIViewRepresentable {
     let player: AVPlayer
 
@@ -188,14 +193,14 @@ struct PlayerView: View {
     let episode: CmsEpisode
 
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var modPrefs: ModPrefs
     @StateObject private var controller = PlayerController()
     @StateObject private var vlcController = VLCPlayerController()
-    private let rates: [Double] = [0.75, 1.0, 1.25, 1.5, 2.0]
+    @State private var showingInfo = false
+    @State private var showLockHint = false
+    @State private var holdingSpeed = false
 
-    /// 当前实际使用的内核（auto 按地址后缀解析）。
-    private var resolvedEngine: PlaybackEngine {
-        appState.playbackEngine.resolve(for: playbackURL)
-    }
+    private let rates: [Double] = [0.75, 1.0, 1.25, 1.5, 2.0]
 
     private var playbackURL: URL {
         let raw = episode.url.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -203,7 +208,10 @@ struct PlayerView: View {
         return URL(string: normalized) ?? URL(string: "about:blank")!
     }
 
-    /// 是否走 VLC（仅当编译期已链接 MobileVLCKit 时才可能为 true）。
+    private var resolvedEngine: PlaybackEngine {
+        appState.playbackEngine.resolve(for: playbackURL)
+    }
+
     private var useVLC: Bool {
         #if canImport(MobileVLCKit)
         return resolvedEngine == .vlc
@@ -212,23 +220,24 @@ struct PlayerView: View {
         #endif
     }
 
+    private var activeRate: Double {
+        useVLC ? vlcController.rate : controller.rate
+    }
+
+    private var currentTime: Double {
+        useVLC ? vlcController.time : controller.currentTime
+    }
+
+    private var totalDuration: Double {
+        useVLC ? vlcController.duration : controller.duration
+    }
+
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if useVLC {
-                // M2 后备内核：VLC 播放 MKV/FLV/TS 等 AVPlayer 不支持的封装
-                VLCPlayerView(controller: vlcController)
-                    .ignoresSafeArea()
-                if let error = vlcController.errorText {
-                    errorOverlay(error)
-                }
-            } else {
-                // 原生播放器控制器：自带进度条拖动、字幕/音轨选择、AirPlay、全屏
-                AVPlayerViewControllerRepresentable(player: controller.player)
-                    .ignoresSafeArea()
-                if let error = controller.errorText {
-                    errorOverlay(error)
-                }
+            playerSurface
+            if let error = useVLC ? vlcController.errorText : controller.errorText {
+                errorOverlay(error)
             }
             if (useVLC ? vlcController.isReady : controller.isReady), !controller.episodes.isEmpty {
                 episodeBar
@@ -236,38 +245,74 @@ struct PlayerView: View {
         }
         .navigationTitle(video.name + " " + episode.name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Menu {
-                    ForEach(rates, id: \.self) { r in
-                        Button {
-                            applyRate(r)
-                        } label: {
-                            Text(String(format: "%.2gx", r))
-                        }
-                    }
-                    Divider()
-                    Menu("播放内核") {
-                        ForEach(PlaybackEngine.allCases) { e in
-                            Button {
-                                appState.setPlaybackEngine(e)
-                                reloadCurrent()
-                            } label: {
-                                Text(e.displayName + (e == appState.playbackEngine ? " ✓" : ""))
-                            }
-                        }
-                    }
-                } label: {
-                    Text(String(format: "%.2gx", appState.playbackEngine == .vlc ? vlcController.rate : controller.rate))
-                }
-            }
-        }
+        .toolbar(content: playerToolbar)
         .onAppear {
             reloadCurrent()
         }
         .onDisappear {
             controller.stop()
             vlcController.stop()
+        }
+        .sheet(isPresented: $showingInfo) {
+            PlayerInfoSheet(
+                video: video,
+                episode: episode,
+                engineName: useVLC ? "VLC (libvlc)" : "AVPlayer",
+                rate: activeRate,
+                currentTime: currentTime,
+                duration: totalDuration,
+                url: episode.url,
+                availableEngines: PlaybackEngine.allCases
+            )
+        }
+        .onLongPressGesture(minimumDuration: 0.5, maximumDistance: 60, perform: {
+            guard modPrefs.longPressSpeed else { return }
+            holdingSpeed = true
+            applyRate(2.0)
+        }, onPressingChanged: { pressing in
+            if !pressing && holdingSpeed {
+                holdingSpeed = false
+                applyRate(1.0)
+            }
+        })
+    }
+
+    @ViewBuilder private var playerSurface: some View {
+        if useVLC {
+            VLCPlayerView(controller: vlcController)
+                .ignoresSafeArea()
+        } else {
+            AVPlayerViewControllerRepresentable(player: controller.player)
+                .ignoresSafeArea()
+        }
+    }
+
+    @ToolbarContentBuilder
+    private func playerToolbar() -> some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Menu {
+                ForEach(rates, id: \.self) { r in
+                    Button {
+                        applyRate(r)
+                    } label: {
+                        Text(String(format: "%.2gx", r) + (abs(r - activeRate) < 0.01 ? " ✓" : ""))
+                    }
+                }
+                Divider()
+                Menu("播放内核") {
+                    ForEach(PlaybackEngine.allCases) { e in
+                        Button {
+                            appState.setPlaybackEngine(e)
+                            reloadCurrent()
+                        } label: {
+                            Text(e.displayName + (e == appState.playbackEngine ? " ✓" : ""))
+                        }
+                    }
+                }
+                Button("播放信息") { showingInfo = true }
+            } label: {
+                Text(String(format: "%.2gx", activeRate))
+            }
         }
     }
 
@@ -299,7 +344,7 @@ struct PlayerView: View {
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
-            Text("AVPlayer 原生支持 HLS(m3u8) / MP4；MKV、FLV 等封装格式需要 M2 阶段的 libmpv / VLCKit 解码内核。")
+            Text("AVPlayer 原生支持 HLS(m3u8) / MP4；MKV、FLV 等封装格式在集成 MobileVLCKit 后自动走 VLC 内核。")
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.7))
                 .multilineTextAlignment(.center)
@@ -310,7 +355,6 @@ struct PlayerView: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
-    /// 底部选集条：当前线路的剧集列表，横向滚动。
     private var episodeBar: some View {
         VStack {
             Spacer()
@@ -346,7 +390,59 @@ struct PlayerView: View {
             }
             .background(Color.black.opacity(0.35))
         }
-        .allowsHitTesting(true)
+    }
+}
+
+/// 播放信息面板（对应 `PlaybackInfoDialogKt`）：内核、倍速、进度、地址。
+struct PlayerInfoSheet: View {
+    let video: CmsVideo
+    let episode: CmsEpisode
+    let engineName: String
+    let rate: Double
+    let currentTime: Double
+    let duration: Double
+    let url: String
+    let availableEngines: [PlaybackEngine]
+
+    @EnvironmentObject private var appState: AppState
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("影片") {
+                    LabeledContent("片名", value: video.name)
+                    LabeledContent("选集", value: episode.name)
+                    if !video.remark.isEmpty { LabeledContent("状态", value: video.remark) }
+                    if !video.year.isEmpty { LabeledContent("年份", value: video.year) }
+                }
+                Section("播放") {
+                    LabeledContent("内核", value: engineName)
+                    LabeledContent("倍速", value: String(format: "%.2gx", rate))
+                    LabeledContent("进度", value: "\(Self.fmt(currentTime)) / \(Self.fmt(duration))")
+                    LabeledContent("线路数", value: "\(video.playFrom.count)")
+                }
+                Section("播放地址") {
+                    Text(url).font(.caption).textSelection(.enabled)
+                }
+            }
+            .navigationTitle("播放信息")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { dismiss() }
+                }
+            }
+        }
+    }
+
+    static func fmt(_ t: Double) -> String {
+        guard t.isFinite && t >= 0 else { return "00:00" }
+        let total = Int(t)
+        let h = total / 3600
+        let m = (total % 3600) / 60
+        let s = total % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%02d:%02d", m, s)
     }
 }
 
