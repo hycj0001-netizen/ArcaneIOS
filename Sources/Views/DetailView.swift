@@ -70,7 +70,9 @@ struct DetailView: View {
         }
         .contextMenu {
             Button {
-                downloads.enqueue(video: v, episode: episodes.first ?? episode)
+                if let firstEp = episodes.first {
+                    downloads.enqueue(video: v, episode: firstEp)
+                }
             } label: {
                 Label("下载当前剧集", systemImage: "arrow.down.circle")
             }
@@ -104,7 +106,9 @@ struct DetailView: View {
         }
         ToolbarItem(placement: .navigationBarTrailing) {
             Button {
-                downloads.enqueue(video: v, episode: episodes.first ?? episode)
+                if let firstEp = episodes.first {
+                    downloads.enqueue(video: v, episode: firstEp)
+                }
             } label: {
                 Image(systemName: "arrow.down.circle")
             }
