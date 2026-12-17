@@ -39,8 +39,8 @@
 | `PosterMode` / `PosterPetal` / `PosterCaptionFix` / `HeroHeight` / `HeroText` | 海报模式、海报花瓣、标题修复、首页高度与文字 | ⬜ |
 | `PureSwipe` | 纯滑动选集（`pure_swipe_episodes`） | ⬜ |
 | `PreloadSettings` / `ImageGuard` | 预加载设置（`preload_master`）、图片保护 | ⬜ |
-| `ThemeUtil` / `AnimStyle` / `NavFade` / `ExitSmooth` | 主题、动画样式、导航淡入淡出、平滑退出 | ⬜ |
-| `BadgeSeed` / `BadgeEdit` / `BadgeLabel` / `BadgeMod` | 徽章系统（种子、编辑、标签） | ⬜ |
+| `ThemeUtil` / `AnimStyle` / `NavFade` / `ExitSmooth` | 主题、动画样式、导航淡入淡出、平滑退出 | 🟡 4 套主题（黑曜石/浅色/冰白/炫彩）与主题色/背景已接入；动画未做 |
+| `BadgeSeed` / `BadgeEdit` / `BadgeLabel` / `BadgeMod` | 徽章系统（种子、编辑、标签） | ✅ 7 个内置徽章规则 + 自定义添加/删除/恢复默认 + 影片卡片叠加 |
 | `AppCustom` | 自定义应用名/图标（`custom_app_name`/`custom_app_icon`） | ⬜ |
 | `SiteDelete` | 长按删除站点（`arcane_site_delete`） | ⬜ |
 | `LiveBatch` | 直播批量管理 | ⬜ |
