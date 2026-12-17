@@ -132,7 +132,22 @@ jobs:
           # 把编译错误精简成可读的注解（日志太大时网页端会被截断）
           grep -E "(error:|fatal error:|\*\* ARCHIVE FAILED|The following build commands failed|Undefined symbols|ld: )" "$RUNNER_TEMP/xcodebuild.log" | sed 's/^/::error::/' | head -40 || true
           echo "xcodebuild exit=$STATUS"
+          if [ $STATUS -ne 0 ]; then
+            # 失败时上传完整构建日志，供后续分析
+            mkdir -p "$RUNNER_TEMP/xclog"
+            cp "$RUNNER_TEMP/xcodebuild.log" "$RUNNER_TEMP/xclog/" || true
+            echo "$STATUS" > "$RUNNER_TEMP/xclog/status.txt"
+          fi
           exit $STATUS
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xclog/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Package IPA
         run: |
