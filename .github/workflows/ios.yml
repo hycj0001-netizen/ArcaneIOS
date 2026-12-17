@@ -1,4 +1,4 @@
-name: iOS Build
+﻿name: iOS Build
 
 on:
   push:
@@ -29,13 +29,11 @@ jobs:
         run: brew install xcodegen
 
       - name: Generate Xcode project
-        working-directory: ArcaneIOS
         run: |
           xcodegen generate
           ls -la
 
       - name: Archive (unsigned)
-        working-directory: ArcaneIOS
         run: |
           set -o pipefail
           xcodebuild \
