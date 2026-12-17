@@ -159,15 +159,19 @@ final class PlayerController: ObservableObject {
     func reloadTracks(for item: AVPlayerItem) {
         var list: [MediaTrackInfo] = []
         if let group = item.asset.mediaSelectionGroup(forMediaCharacteristic: .legible) {
+            let selected = item.currentMediaSelection.selectedMediaOption(in: group)
             for (i, option) in group.options.enumerated() {
                 let name = TrackTools.subtitleName(name: option.displayName, language: TrackTools.languageDisplay(option.extendedLanguageTag ?? option.locale?.languageCode ?? ""), index: i)
-                list.append(MediaTrackInfo(id: "sub-\(i)", kind: .subtitle, name: name, language: option.extendedLanguageTag ?? "", isDefault: option.isDefault, isSelected: option.isDefault))
+                let isSel = (selected === option)
+                list.append(MediaTrackInfo(id: "sub-\(i)", kind: .subtitle, name: name, language: option.extendedLanguageTag ?? "", isDefault: isSel, isSelected: isSel))
             }
         }
         if let group = item.asset.mediaSelectionGroup(forMediaCharacteristic: .audible) {
+            let selected = item.currentMediaSelection.selectedMediaOption(in: group)
             for (i, option) in group.options.enumerated() {
                 let name = TrackTools.audioName(name: option.displayName, language: TrackTools.languageDisplay(option.extendedLanguageTag ?? option.locale?.languageCode ?? ""), index: i)
-                list.append(MediaTrackInfo(id: "aud-\(i)", kind: .audio, name: name, language: option.extendedLanguageTag ?? "", isDefault: option.isDefault, isSelected: option.isDefault))
+                let isSel = (selected === option)
+                list.append(MediaTrackInfo(id: "aud-\(i)", kind: .audio, name: name, language: option.extendedLanguageTag ?? "", isDefault: isSel, isSelected: isSel))
             }
         }
         tracks = list
