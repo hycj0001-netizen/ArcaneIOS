@@ -1,0 +1,54 @@
+# Android（Arcane mod 1.0.60beta107）→ iOS 功能对照与实现矩阵
+
+来源：完整源码包 `Arcane1060beta107-full-code.7z`（7 个 smali 包，31943 类）+ 120 个界面类解出的 1505 条中文文案（见 `Docs/android-ui-strings.json`）。
+状态标记：✅ iOS 已实现　🟡 部分实现　⬜ 未实现
+
+## 一、官方宿主（`com.arcane.android.*`，smali_classes3/4）
+
+| Android 页面/模块 | 关键类 | iOS 对应 | 状态 |
+|---|---|---|---|
+| 首页（轮播、推荐、历史观看、追剧、搜索站源） | `HomeScreenKt`（1600 KB） | `HomeView`：站点横条/最新/分类/网格/下拉刷新 | 🟡 缺轮播、历史观看模块、追剧模块、搜索站源入口 |
+| 搜索（聚合、搜索历史、热搜、置顶来源、并发数、网格/列表切换） | `BrowseScreensKt`、`SearchPages`、`SearchGroup` | `SearchView` 聚合搜索 | 🟡 缺搜索历史、热搜、置顶来源、并发数、视图切换 |
+| 详情（简介展开/收起、选集、换线、同片其它站源、TMDB 季/演员、猜你喜欢） | `DetailAndPersonKt`、`DetailEpisodesKt`、`DetailPage` | `DetailView` | 🟡 缺简介展开、选集倒序/跳转、其它站源搜索、猜你喜欢、演员 |
+| 播放器（内核切换、线路、选集、字幕、音轨、倍速、画中画、投屏、锁屏、跳过片头片尾、屏幕比例、长按倍速、弹幕） | `PlayerScreenKt`（3345 KB） | `PlayerView`（AVPlayer + VLC） | 🟡 有内核切换/倍速/选集/画中画/AirPlay；缺字幕/音轨菜单、锁屏、跳片头片尾、比例、长按倍速、弹幕 |
+| 直播（直播订阅、分组、节目单、咪咕、刷新、搜索直播源） | `LiveScreensKt`、`LiveView` | `LiveView` M3U/TXT 播放 | 🟡 缺节目单、直播订阅管理、分组解锁、搜索 |
+| 我的（观看活动、最近观看、追剧、日历、类型分布、刷剧 TOP3、观看时长统计） | `ProfileScreenKt`、`WatchLibraryScreensKt` | `MineView` | 🟡 缺观看活动/统计/追剧日历/模块管理 |
+| 设置/资料库（订阅、站源管理、播放设置、显示、缓存、备份恢复、TMDB、弹幕 API、Python 源、网页主页、主题、日志） | `LibraryScreensKt`（235 条文案） | `MineView` | 🟡 有订阅/站点/内核；缺主题、缓存、备份、TMDB、弹幕 API、网页主页、日志 |
+| 数据模型 | `ArcaneModel`、`WatchEntry`、`PlayerSession` | `AppState`、`WatchHistoryItem` | 🟡 |
+| 爬虫/播放桥 | `spider`(182)、`node`(193)、`playback`(372) | `NodeHost`/`JSBridge`/`JSMessageServer` | 🟡 桥已通，csp_ 路由未接 |
+| 局域网/WebDAV/更新 | `lan`(21)、`WebDavStatusSection`、`update` | — | ⬜ |
+
+## 二、mod 层（`com.arcane.android.modfix`，49 个顶层类）
+
+| modfix 类 | 功能（由偏好键与文案推断） | iOS 状态 |
+|---|---|---|
+| `ExactSearch` | 精确搜索（`exact_search`） | ⬜ |
+| `SiteSearch` | 只搜指定站源（`site_search`） | ⬜ |
+| `EpisodeList` | 选集列表模式（`episode_list_mode`） | 🟡 播放页选集条 |
+| `LineFollow` | 换线跟随（记住线路，换源后跟随） | ⬜ |
+| `LineProbe` / `LineBadge` / `LineBadgeText` | 线路探测、线路徽章 | ⬜ |
+| `SubSwitch` / `SubPopup` / `SubtitleKeep` | 字幕切换、字幕弹窗、字幕保持 | ⬜（AVPlayer 原生字幕菜单） |
+| `MpvInline` / `MpvKernel` / `MpvPlayerActivity` | MPV 内联/内核选择/播放页 | 🟡 内核选择已做（AVPlayer/VLC） |
+| `PipButton` / `PipBadgeOverlay` | 画中画按钮与徽章浮层（`modfix_pip_browse`/`modfix_pip_exit`） | 🟡 原生 PiP 可用，缺按钮与浮层 |
+| `ProgressOverlay` | 进度浮层 | ⬜ |
+| `DetailAuto` / `DetailPage` | 进详情页自动播放（`detail_autoplay`、`detail_pull_play`） | ⬜ |
+| `DoubanHot` | 豆瓣热榜 | ⬜ |
+| `TmdbCover` | TMDB 封面（`arcane_tmdb_cover`） | ⬜ |
+| `DownloadCenter` | 下载中心（`arcane_downloads`，954 KB 类） | ⬜ |
+| `MediaLibrary` / `MediaLibraryPosterFill` | 媒体库与海报填充 | ⬜ |
+| `PosterMode` / `PosterPetal` / `PosterCaptionFix` / `HeroHeight` / `HeroText` | 海报模式、海报花瓣、标题修复、首页高度与文字 | ⬜ |
+| `PureSwipe` | 纯滑动选集（`pure_swipe_episodes`） | ⬜ |
+| `PreloadSettings` / `ImageGuard` | 预加载设置（`preload_master`）、图片保护 | ⬜ |
+| `ThemeUtil` / `AnimStyle` / `NavFade` / `ExitSmooth` | 主题、动画样式、导航淡入淡出、平滑退出 | ⬜ |
+| `BadgeSeed` / `BadgeEdit` / `BadgeLabel` / `BadgeMod` | 徽章系统（种子、编辑、标签） | ⬜ |
+| `AppCustom` | 自定义应用名/图标（`custom_app_name`/`custom_app_icon`） | ⬜ |
+| `SiteDelete` | 长按删除站点（`arcane_site_delete`） | ⬜ |
+| `LiveBatch` | 直播批量管理 | ⬜ |
+| `PythonBatch` / `PyDirImport` / `PyImportActivity` | Python 源批量/目录导入 | ⬜ |
+| `BrowseActivity` / `Changelog` / `KeyControl` / `ModPrefs` | 浏览页、更新日志、按键控制、mod 偏好 | 🟡 `ModPrefs` 的偏好项部分已做 |
+
+## 三、iOS 现状摘要（2026-12-17）
+
+- 已构建通过并产出 IPA：`49973915201`（32.5 MB，含 VLC）。本地断言：42 解析 + 15 网络集成 + 9 JS 桥。
+- 已实现：订阅解析（TVBox/FongMi JSON + base64 + header）、HTTP JSON/XML 采集源（分类/列表/搜索/详情/选集）、直播 M3U/TXT、AVPlayer 原生控制（进度/字幕/音轨/AirPlay/画中画）、VLC 后备内核、倍速、续播、观看历史、收藏、站点开关、JS 桥（NodeMobile + /msg + /rpc）。
+- 主要缺口：上面标 🟡/⬜ 的项。优先顺序建议：播放页字幕/音轨/线路菜单 → 选集列表与精确搜索 → 换线跟随 → 观看活动/追剧 → 主题与徽章 → 下载中心 → csp_ 路由 → Python 运行时。
