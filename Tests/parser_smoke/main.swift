@@ -285,5 +285,13 @@ check(TrackTools.nextSelectedIndex(current: 0, candidate: 3, count: 3) == nil, "
 check(TrackTools.languageDisplay("zh-Hans") == "中文" && TrackTools.languageDisplay("eng") == "英文" && TrackTools.languageDisplay("jpn") == "日文", "语言码中文显示")
 check(TrackTools.languageDisplay("xx") == "xx", "未知语言码原样返回")
 
+// 22. 直播订阅校验（LiveSubscriptionStore）
+check(LiveSubscriptionStore.validate(url: "https://example.com/live.m3u"), "校验 HTTPS 直播地址")
+check(LiveSubscriptionStore.validate(url: "http://a/b.txt"), "校验 HTTP 直播地址")
+check(!LiveSubscriptionStore.validate(url: ""), "空直播地址无效")
+check(!LiveSubscriptionStore.validate(url: "not a url"), "非法文本无效")
+check(LiveSubscriptionStore.validate(url: "#EXTM3U\n#EXTINF:-1,频道\nhttp://a/1.m3u8"), "校验 M3U 文本")
+check(LiveSubscriptionStore.validate(url: "央视频道,#genre#\nCCTV-1,http://a/1"), "校验 TXT 文本")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

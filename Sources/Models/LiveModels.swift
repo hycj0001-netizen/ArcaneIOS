@@ -18,6 +18,40 @@ struct LiveChannel: Identifiable, Hashable, Codable {
     }
 }
 
+/// 直播订阅（对应 `LiveScreensKt` 的「直播订阅 / 直播管理」）。
+struct LiveSubscription: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var name: String
+    var url: String
+}
+
+/// 直播订阅持久化（UserDefaults JSON）。
+enum LiveSubscriptionStore {
+    static let key = "arcane.liveSubscriptions.v1"
+
+    static func load() -> [LiveSubscription] {
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let saved = try? JSONDecoder().decode([LiveSubscription].self, from: data) else { return [] }
+        return saved
+    }
+
+    static func save(_ list: [LiveSubscription]) {
+        if let data = try? JSONEncoder().encode(list) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+
+    /// 校验直播订阅地址：支持 http/https、本地文件路径或 M3U/TXT 文本（以 #EXTM3U / #genre# 开头）。
+    static func validate(url: String) -> Bool {
+        let s = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.isEmpty { return false }
+        if s.hasPrefix("http://") || s.hasPrefix("https://") { return URL(string: s) != nil }
+        if s.hasPrefix("/") { return true }
+        if s.hasPrefix("#EXTM3U") || s.contains("#genre#") || s.contains("#EXTINF") { return true }
+        return false
+    }
+}
+
 /// 直播源文本解析：兼容 M3U(#EXTINF) 与 TVBox/DIYP 的 `分组,#genre#` TXT 格式。
 enum LiveParser {
     static func parse(text: String) -> [LiveChannel] {

@@ -7,15 +7,24 @@ struct LiveView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if appState.config == nil {
-                    hint("先在「我的 → 订阅管理」添加订阅")
-                } else if (appState.config?.lives.isEmpty ?? true) {
-                    hint("当前订阅没有直播源（lives 为空）")
+                if appState.config == nil && appState.liveSubscriptions.isEmpty {
+                    hint("先在「我的 → 订阅管理」添加订阅，或点右上角 ⚙ 添加直播订阅")
+                } else if (appState.config?.lives.isEmpty ?? true) && appState.liveSubscriptions.isEmpty {
+                    hint("当前订阅没有直播源（lives 为空），可点右上角 ⚙ 添加自定义直播订阅")
                 } else {
                     content
                 }
             }
             .navigationTitle("直播")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    NavigationLink {
+                        LiveManagementView()
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                }
+            }
         }
     }
 

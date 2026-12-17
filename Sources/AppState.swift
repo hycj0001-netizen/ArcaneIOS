@@ -36,6 +36,8 @@ final class AppState: ObservableObject {
     @Published var liveChannels: [LiveChannel] = []
     @Published var liveState: LoadState = .idle
     @Published var activeLiveName: String?
+    /// 用户自建的直播订阅（独立于当前点播订阅的 lives）。
+    @Published var liveSubscriptions: [LiveSubscription] = []
     /// EPG 节目单：频道名 → 节目列表。
     @Published var epg: [String: [EpgProgram]] = [:]
     @Published var epgLoading: Bool = false
@@ -119,6 +121,7 @@ final class AppState: ObservableObject {
             playbackEngine = e
         }
         searchHistory = SearchHistoryStore.load()
+        liveSubscriptions = LiveSubscriptionStore.load()
         if let saved = UserDefaults.standard.stringArray(forKey: pinnedSearchSitesKey) {
             pinnedSearchSiteKeys = Set(saved)
         }
@@ -452,6 +455,78 @@ final class AppState: ObservableObject {
         epg = [:]
         epgLoading = false
         epgError = nil
+    }
+
+    // MARK: - 直播订阅管理
+
+    func addLiveSubscription(name: String, url: String) -> String? {
+        let u = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard LiveSubscriptionStore.validate(url: u) else {
+            return "请输入 HTTP/HTTPS 地址、本地路径或 M3U/TXT 直播文本"
+        }
+        if liveSubscriptions.contains(where: { $0.url == u }) { return "该直播源已存在" }
+        let sub = LiveSubscription(name: name.isEmpty ? "直播源" : name, url: u)
+        liveSubscriptions.append(sub)
+        LiveSubscriptionStore.save(liveSubscriptions)
+        return nil
+    }
+
+    func removeLiveSubscription(at offsets: IndexSet) {
+        liveSubscriptions.remove(atOffsets: offsets)
+        LiveSubscriptionStore.save(liveSubscriptions)
+    }
+
+    /// 加载自定义直播订阅（地址或直接粘贴的 M3U/TXT 文本）。
+    func loadLiveSubscription(_ sub: LiveSubscription) async {
+        let u = sub.url.trimmingCharacters(in: .whitespacesAndNewlines)
+        activeLiveName = sub.name
+        liveState = .loading
+        liveChannels = []
+        epg = [:]
+        epgError = nil
+        if u.hasPrefix("#EXTM3U") || u.contains("#genre#") || u.contains("#EXTINF") {
+            let channels = LiveParser.parse(text: u)
+            liveChannels = channels
+            liveState = channels.isEmpty ? .failed("没有从该直播文本解析出频道") : .loaded
+            return
+        }
+        if u.hasPrefix("/") {
+            do {
+                let text = try String(contentsOfFile: u, encoding: .utf8)
+                let channels = LiveParser.parse(text: text)
+                liveChannels = channels
+                liveState = channels.isEmpty ? .failed("没有从该直播文件解析出频道") : .loaded
+            } catch {
+                liveState = .failed("读取本地直播文件失败：\(error.localizedDescription)")
+            }
+            return
+        }
+        guard let url = URL(string: u) else {
+            liveState = .failed("直播源地址无效：\(sub.url)")
+            return
+        }
+        do {
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 20
+            req.setValue(CmsClient.userAgent, forHTTPHeaderField: "User-Agent")
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                liveState = .failed("直播源返回 HTTP \(http.statusCode)")
+                return
+            }
+            guard activeLiveName == sub.name else { return }
+            let text = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+            let channels = LiveParser.parse(text: text)
+            if channels.isEmpty {
+                liveState = .failed("没有从该直播源解析出频道（当前支持 M3U 与 TXT 格式）")
+            } else {
+                liveChannels = channels
+                liveState = .loaded
+            }
+        } catch {
+            guard activeLiveName == sub.name else { return }
+            liveState = .failed(CmsClient.friendly(error))
+        }
     }
 
     /// 加载直播源自带的 EPG（`lives[].epg` 为 XMLTV 地址），解析后缓存到 `epg`。
