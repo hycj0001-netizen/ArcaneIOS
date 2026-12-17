@@ -23,6 +23,8 @@ $sources = @(
   (Join-Path $root 'Sources\Models\LineFollowModels.swift'),
   (Join-Path $root 'Sources\Models\WatchStats.swift'),
   (Join-Path $root 'Sources\Models\BackupModels.swift'),
+  (Join-Path $root 'Sources\Models\ThemeModels.swift'),
+  (Join-Path $root 'Sources\Models\BadgeModels.swift'),
   (Join-Path $root 'Sources\Services\CmsParser.swift'),
   (Join-Path $root 'Sources\Services\CmsClient.swift'),
   (Join-Path $root 'Sources\Services\SubscriptionLoader.swift'),

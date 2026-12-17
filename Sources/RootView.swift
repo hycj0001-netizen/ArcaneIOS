@@ -2,6 +2,9 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var modPrefs: ModPrefs
+
+    private var theme: ArcaneTheme { ArcaneTheme.from(modPrefs.globalTheme) }
 
     var body: some View {
         TabView {
@@ -14,6 +17,6 @@ struct RootView: View {
             MineView()
                 .tabItem { Label("我的", systemImage: "person.fill") }
         }
-        .tint(Color.accentColor)
+        .tint(theme.accent)
     }
 }

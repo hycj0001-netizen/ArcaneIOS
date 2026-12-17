@@ -217,5 +217,24 @@ if let json = backup.exportJSON(), let parsed = ArcaneBackup.importJSON(json) {
 }
 check(ArcaneBackup.importJSON("not json") == nil, "非法备份 JSON 返回 nil")
 
+// 17. 主题（ArcaneTheme / ThemeUtil）
+check(ArcaneTheme.from("light") == .light && ArcaneTheme.from("unknown") == .obsidian, "主题解析与回退")
+check(ArcaneTheme.obsidian.isLight == false && ArcaneTheme.light.isLight && ArcaneTheme.iceWhite.isLight && ArcaneTheme.vivid.isLight == false, "明暗主题判定")
+check(ArcaneTheme.allCases.count == 4, "四个主题")
+check(ArcaneTheme.obsidian.accentARGB == 0xFF4ACF8C && ArcaneTheme.obsidian.backgroundARGB == 0xFF12141A, "主题 ARGB 值")
+
+// 18. 徽章（BadgeStore）
+let matched = BadgeStore.match(text: "流浪地球2 4K HDR 完结", in: BadgeStore.builtin, max: 2)
+check(matched.count == 2 && matched[0].label == "4K" && matched[1].label == "HDR", "徽章匹配取前 2 个")
+check(BadgeStore.match(text: "普通影片", in: BadgeStore.builtin).isEmpty, "普通影片无徽章")
+check(BadgeStore.builtin.count == 7, "内置 7 个徽章")
+let custom = MediaBadge(id: "custom-x", label: "X", keywords: ["独家"], colorHex: "123456")
+let added = BadgeStore.adding(custom, to: BadgeStore.builtin)
+check(added.count == 8 && added.last?.id == "custom-x", "添加自定义徽章")
+let replaced = BadgeStore.adding(MediaBadge(id: "custom-x", label: "Y", keywords: ["独家"], colorHex: "654321"), to: added)
+check(replaced.count == 8 && replaced.last?.label == "Y", "同 id 徽章覆盖")
+check(BadgeStore.removing(id: "custom-x", from: added).count == 7, "移除徽章")
+check(MediaBadge(id: "x", label: "x", keywords: [], colorHex: "E53935").color.red == 0xE5 / 255.0, "徽章颜色解析")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

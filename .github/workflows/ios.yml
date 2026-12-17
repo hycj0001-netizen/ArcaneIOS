@@ -73,6 +73,8 @@ jobs:
             Sources/Models/LineFollowModels.swift \
             Sources/Models/WatchStats.swift \
             Sources/Models/BackupModels.swift \
+            Sources/Models/ThemeModels.swift \
+            Sources/Models/BadgeModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

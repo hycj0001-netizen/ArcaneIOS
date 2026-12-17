@@ -13,12 +13,16 @@ struct ArcaneIOSApp: App {
         try? session.setActive(true)
     }
 
+    private var theme: ArcaneTheme { ArcaneTheme.from(modPrefs.globalTheme) }
+
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(appState)
                 .environmentObject(modPrefs)
-                .preferredColorScheme(modPrefs.globalTheme == "light" ? .light : .dark)
+                .background(theme.background.ignoresSafeArea())
+                .tint(theme.accent)
+                .preferredColorScheme(theme.preferredScheme)
         }
     }
 }

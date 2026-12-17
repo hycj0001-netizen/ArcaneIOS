@@ -59,6 +59,9 @@ struct VideoCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             PosterImage(url: video.pic, height: 150)
+                .overlay(alignment: .topLeading) {
+                    VideoBadgesOverlay(video: video).padding(4)
+                }
             Text(video.name)
                 .font(.footnote)
                 .lineLimit(2)

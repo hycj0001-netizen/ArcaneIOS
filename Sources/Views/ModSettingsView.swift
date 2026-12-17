@@ -8,8 +8,14 @@ struct ModSettingsView: View {
         List {
             Section("界面") {
                 Picker("主题", selection: $modPrefs.globalTheme) {
-                    Text("黑曜石（深色）").tag("obsidian")
-                    Text("浅色").tag("light")
+                    ForEach(ArcaneTheme.allCases) { t in
+                        Text(t.displayName).tag(t.rawValue)
+                    }
+                }
+                NavigationLink {
+                    BadgeSettingsView()
+                } label: {
+                    LabeledContent("媒体徽章", value: "\(BadgeStore.load().count) 个")
                 }
                 Picker("选集列表样式", selection: $modPrefs.episodeListMode) {
                     Text("网格").tag("grid")
