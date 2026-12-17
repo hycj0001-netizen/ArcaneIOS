@@ -6,6 +6,7 @@ OUT="${TMPDIR:-/tmp}/parser_smoke"
 swiftc -swift-version 5 -O -o "$OUT" \
   "$ROOT/Sources/Models/CmsModels.swift" \
   "$ROOT/Sources/Models/TVBoxModels.swift" \
+  "$ROOT/Sources/Models/LiveModels.swift" \
   "$ROOT/Sources/Services/CmsParser.swift" \
   "$ROOT/Sources/Services/CmsClient.swift" \
   "$ROOT/Sources/Services/SubscriptionLoader.swift" \

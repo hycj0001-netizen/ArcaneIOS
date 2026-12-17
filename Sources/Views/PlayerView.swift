@@ -70,6 +70,31 @@ final class PlayerController: ObservableObject {
         }
     }
 
+    /// 直播流：不记录进度，只做播放与失败提示。
+    func loadLive(urlString: String) {
+        stop()
+        errorText = nil
+        rate = 1.0
+        pendingSeek = nil
+        let raw = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: raw), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+            errorText = "直播地址无效：\(raw)"
+            return
+        }
+        let item = AVPlayerItem(url: url)
+        statusCancellable = item.publisher(for: \.status)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] status in
+                guard let self = self else { return }
+                if status == .readyToPlay {
+                    self.player.rate = Float(self.rate)
+                } else if status == .failed {
+                    self.errorText = "播放失败：\(item.error?.localizedDescription ?? "未知错误")"
+                }
+            }
+        player.replaceCurrentItem(with: item)
+    }
+
     func setRate(_ r: Double) {
         rate = r
         if player.currentItem != nil && player.timeControlStatus != .paused {
@@ -127,7 +152,7 @@ struct PlayerView: View {
         .navigationTitle(video.name + " " + episode.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
                     ForEach(rates, id: \.self) { r in
                         Button {

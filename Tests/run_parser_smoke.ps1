@@ -17,6 +17,7 @@ New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 $sources = @(
   (Join-Path $root 'Sources\Models\CmsModels.swift'),
   (Join-Path $root 'Sources\Models\TVBoxModels.swift'),
+  (Join-Path $root 'Sources\Models\LiveModels.swift'),
   (Join-Path $root 'Sources\Services\CmsParser.swift'),
   (Join-Path $root 'Sources\Services\CmsClient.swift'),
   (Join-Path $root 'Sources\Services\SubscriptionLoader.swift'),

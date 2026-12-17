@@ -46,6 +46,21 @@ struct MineView: View {
                     } label: {
                         LabeledContent("观看历史", value: "\(appState.history.count)")
                     }
+                    NavigationLink {
+                        FavoritesView()
+                    } label: {
+                        LabeledContent("我的收藏", value: "\(appState.favorites.count)")
+                    }
+                }
+
+                if appState.config != nil {
+                    Section("站点") {
+                        NavigationLink {
+                            SiteManagementView()
+                        } label: {
+                            LabeledContent("站点管理", value: "\(appState.sites.count)/\(appState.allSites.count)")
+                        }
+                    }
                 }
 
                 if let cfg = appState.config {
@@ -93,8 +108,9 @@ struct MineView: View {
                                 .keyboardType(.URL)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
-                        } footer: {
                             Text("支持 TVBox / FongMi 订阅 JSON，以及 base64 包装的配置。")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
                         }
                     }
                     .navigationTitle("添加订阅")

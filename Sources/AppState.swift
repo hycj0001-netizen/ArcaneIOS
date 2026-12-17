@@ -43,9 +43,18 @@ final class AppState: ObservableObject {
 
     @Published var history: [WatchHistoryItem] = []
 
+    @Published var liveChannels: [LiveChannel] = []
+    @Published var liveState: LoadState = .idle
+    @Published var activeLiveName: String?
+
+    @Published var disabledSiteKeys: Set<String> = []
+    @Published var favorites: [CmsVideo] = []
+
     private let storageKey = "arcane.subscriptions.v1"
     private let activeKey = "arcane.activeSubscription.v1"
     private let historyKey = "arcane.history.v1"
+    private let disabledSitesKey = "arcane.disabledSites.v1"
+    private let favoritesKey = "arcane.favorites.v1"
 
     init() {
         load()
@@ -57,8 +66,13 @@ final class AppState: ObservableObject {
         subscriptions.first { $0.id == activeSubscriptionID }
     }
 
-    /// 首页站点列表（对应 FongMi 首页导航，过滤 hide=1）。
+    /// 首页站点列表（对应 FongMi 首页导航，过滤 hide=1 与用户手动关闭的站点）。
     var sites: [TVBoxSite] {
+        (config?.sites ?? []).filter { !$0.hide && !disabledSiteKeys.contains($0.key) }
+    }
+
+    /// 订阅内全部未隐藏站点（站点管理页用）。
+    var allSites: [TVBoxSite] {
         (config?.sites ?? []).filter { !$0.hide }
     }
 
@@ -86,6 +100,14 @@ final class AppState: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: historyKey),
            let saved = try? JSONDecoder().decode([WatchHistoryItem].self, from: data) {
             history = saved
+        }
+        if let data = UserDefaults.standard.data(forKey: disabledSitesKey),
+           let saved = try? JSONDecoder().decode([String].self, from: data) {
+            disabledSiteKeys = Set(saved)
+        }
+        if let data = UserDefaults.standard.data(forKey: favoritesKey),
+           let saved = try? JSONDecoder().decode([CmsVideo].self, from: data) {
+            favorites = saved
         }
         if let sub = activeSubscription {
             Task { await loadConfig(sub) }
@@ -119,6 +141,57 @@ final class AppState: ObservableObject {
         UserDefaults.standard.set(activeSubscriptionID?.uuidString, forKey: activeKey)
     }
 
+    // MARK: - 站点开关与收藏
+
+    func isSiteEnabled(_ site: TVBoxSite) -> Bool {
+        !disabledSiteKeys.contains(site.key)
+    }
+
+    func toggleSite(_ site: TVBoxSite) {
+        if disabledSiteKeys.contains(site.key) {
+            disabledSiteKeys.remove(site.key)
+        } else {
+            // 当前订阅至少保留一个可用站点
+            let enabledCount = allSites.filter { !disabledSiteKeys.contains($0.key) }.count
+            guard enabledCount > 1 else { return }
+            disabledSiteKeys.insert(site.key)
+        }
+        if let data = try? JSONEncoder().encode(Array(disabledSiteKeys)) {
+            UserDefaults.standard.set(data, forKey: disabledSitesKey)
+        }
+        if let active = activeSiteKey, disabledSiteKeys.contains(active) {
+            activeSiteKey = nil
+            resetContent()
+            if let next = sites.first(where: { $0.isCms }) ?? sites.first {
+                Task { await selectSite(next) }
+            }
+        }
+    }
+
+    func isFavorite(_ video: CmsVideo) -> Bool {
+        favorites.contains { $0.siteKey == video.siteKey && $0.id == video.id }
+    }
+
+    func toggleFavorite(_ video: CmsVideo) {
+        if let idx = favorites.firstIndex(where: { $0.siteKey == video.siteKey && $0.id == video.id }) {
+            favorites.remove(at: idx)
+        } else {
+            favorites.insert(video, at: 0)
+        }
+        saveFavorites()
+    }
+
+    func removeFavorites(at offsets: IndexSet) {
+        favorites.remove(atOffsets: offsets)
+        saveFavorites()
+    }
+
+    private func saveFavorites() {
+        if let data = try? JSONEncoder().encode(favorites) {
+            UserDefaults.standard.set(data, forKey: favoritesKey)
+        }
+    }
+
     // MARK: - 订阅管理
 
     func addSubscription(name: String, url: String) {
@@ -141,6 +214,7 @@ final class AppState: ObservableObject {
             config = nil
             resetContent()
             resetSearch()
+            resetLive()
             if let sub = activeSubscription {
                 Task { await loadConfig(sub) }
             } else {
@@ -157,6 +231,7 @@ final class AppState: ObservableObject {
         config = nil
         resetContent()
         resetSearch()
+        resetLive()
         if let sub = subscriptions.first(where: { $0.id == id }) {
             Task { await loadConfig(sub) }
         }
@@ -191,6 +266,7 @@ final class AppState: ObservableObject {
             guard activeSubscriptionID == sub.id else { return }
             config = cfg
             configState = .loaded
+            resetLive()
             if let current = activeSiteKey, cfg.sites.contains(where: { $0.key == current && !$0.hide }) {
                 if let s = sites.first(where: { $0.key == current }) { await selectSite(s) }
             } else if let first = sites.first(where: { $0.isCms }) ?? sites.first {
@@ -264,6 +340,46 @@ final class AppState: ObservableObject {
         resetContent()
         currentCategoryId = category.id
         await loadVideos(categoryId: category.id, page: 1, append: false)
+    }
+
+    // MARK: - 直播
+
+    private func resetLive() {
+        liveChannels = []
+        liveState = .idle
+        activeLiveName = nil
+    }
+
+    func loadLive(_ live: TVBoxLive) async {
+        activeLiveName = live.name
+        liveState = .loading
+        liveChannels = []
+        guard let url = URL(string: live.url.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+            liveState = .failed("直播源地址无效：\(live.url)")
+            return
+        }
+        do {
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 20
+            req.setValue(live.ua.isEmpty ? CmsClient.userAgent : live.ua, forHTTPHeaderField: "User-Agent")
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                liveState = .failed("直播源返回 HTTP \(http.statusCode)")
+                return
+            }
+            guard activeLiveName == live.name else { return }
+            let text = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+            let channels = LiveParser.parse(text: text)
+            if channels.isEmpty {
+                liveState = .failed("没有从该直播源解析出频道（当前支持 M3U 与 TXT 格式）")
+            } else {
+                liveChannels = channels
+                liveState = .loaded
+            }
+        } catch {
+            guard activeLiveName == live.name else { return }
+            liveState = .failed(CmsClient.friendly(error))
+        }
     }
 
     // MARK: - 聚合搜索

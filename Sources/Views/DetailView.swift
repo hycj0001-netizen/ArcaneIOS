@@ -4,6 +4,7 @@ struct DetailView: View {
     let video: CmsVideo
     let site: TVBoxSite
 
+    @EnvironmentObject private var appState: AppState
     @State private var detail: CmsVideo?
     @State private var loading = false
     @State private var errorText: String?
@@ -104,6 +105,16 @@ struct DetailView: View {
         }
         .navigationTitle(v.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    appState.toggleFavorite(v)
+                } label: {
+                    Image(systemName: appState.isFavorite(v) ? "star.fill" : "star")
+                        .foregroundStyle(appState.isFavorite(v) ? Color.yellow : Color.primary)
+                }
+            }
+        }
         .task {
             await loadDetailIfNeeded()
         }

@@ -108,5 +108,39 @@ check(items.filter { $0.name == "ac" }.count == 1 && items.first(where: { $0.nam
 check(items.first(where: { $0.name == "x" })?.value == "1", "保留原 query 参数")
 check(items.first(where: { $0.name == "wd" })?.value == "测试 影片", "关键词编码可还原")
 
+// 9. 直播 TXT（TVBox / DIYP 格式）
+let txt = """
+央视频道,#genre#
+CCTV-1,http://a/1.m3u8
+CCTV-2,http://a/2.m3u8#http://b/2.m3u8
+# 注释行
+卫视频道,#genre#
+湖南卫视,http://a/hn.m3u8
+"""
+let l1 = LiveParser.parse(text: txt)
+check(l1.count == 3, "TXT 直播频道数量")
+check(l1[0].name == "CCTV-1" && l1[0].group == "央视频道" && l1[0].url == "http://a/1.m3u8", "TXT 频道名/分组/地址")
+check(l1[1].url == "http://a/2.m3u8", "多源 TXT 取第一个地址")
+check(l1[2].group == "卫视频道", "TXT 分组切换")
+check(l1[0].index == 0 && l1[2].index == 2, "index 唯一且连续")
+
+// 10. 直播 M3U
+let m3u = """
+#EXTM3U
+#EXTINF:-1 tvg-logo="http://x/l.png" group-title="央视",CCTV-1 综合
+http://a/1.m3u8
+#EXTINF:-1 group-title="卫视",湖南卫视
+http://a/hn.m3u8
+"""
+let l2 = LiveParser.parse(text: m3u)
+check(l2.count == 2, "M3U 频道数量")
+check(l2[0].name == "CCTV-1 综合" && l2[0].group == "央视" && l2[0].logo == "http://x/l.png", "M3U 名称/分组/logo")
+check(l2[1].name == "湖南卫视" && l2[1].url == "http://a/hn.m3u8", "M3U 第二频道")
+
+// 11. 去重与空输入
+let dup = "组,#genre#\nA,http://a/1\nA,http://a/1\n"
+check(LiveParser.parse(text: dup).count == 1, "直播频道去重")
+check(LiveParser.parse(text: "   ").isEmpty, "空直播文本返回空数组")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

@@ -8,7 +8,7 @@ struct HomeView: View {
             content
                 .navigationTitle("首页")
                 .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .navigationBarTrailing) {
                         Button {
                             appState.refreshConfig()
                         } label: {
@@ -202,45 +202,6 @@ struct HomeView: View {
                     }
                 }
                 .padding(.vertical, 16)
-            }
-        }
-    }
-}
-
-struct LiveView: View {
-    @EnvironmentObject private var appState: AppState
-
-    var body: some View {
-        NavigationStack {
-            if let cfg = appState.config, !cfg.lives.isEmpty {
-                List(cfg.lives) { live in
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(live.name).font(.subheadline)
-                        if !live.group.isEmpty {
-                            Text(live.group).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .navigationTitle("直播")
-                .safeAreaInset(edge: .bottom) {
-                    Text("直播流播放将在 M3 接入（当前仅展示订阅内的直播源列表）")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(8)
-                }
-            } else {
-                VStack(spacing: 12) {
-                    Image(systemName: "tv")
-                        .font(.system(size: 44))
-                        .foregroundStyle(.secondary)
-                    Text("直播")
-                        .font(.headline)
-                    Text("添加订阅后显示直播频道")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .navigationTitle("直播")
             }
         }
     }

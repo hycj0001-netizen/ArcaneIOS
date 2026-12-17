@@ -39,6 +39,7 @@ jobs:
           swiftc -swift-version 5 -O -o "$RUNNER_TEMP/parser_smoke" \
             Sources/Models/CmsModels.swift \
             Sources/Models/TVBoxModels.swift \
+            Sources/Models/LiveModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \
