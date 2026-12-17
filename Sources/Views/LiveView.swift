@@ -119,7 +119,7 @@ struct LivePlayerView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            VideoPlayer(player: controller.player)
+            AVPlayerViewControllerRepresentable(player: controller.player)
                 .ignoresSafeArea()
             if let error = controller.errorText {
                 VStack(spacing: 8) {

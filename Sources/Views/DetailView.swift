@@ -17,6 +17,18 @@ struct DetailView: View {
         return v.episodes[sourceIndex]
     }
 
+    /// 当前选中的播放源下的影片（episodes 已按 sourceIndex 选好线路）。
+    private var selectedVideo: CmsVideo {
+        let eps = v.episodes
+        return CmsVideo(
+            id: v.id, name: v.name, pic: v.pic, remark: v.remark, year: v.year,
+            typeName: v.typeName, area: v.area, lang: v.lang, actor: v.actor,
+            director: v.director, content: v.content, playFrom: v.playFrom,
+            episodes: [eps.indices.contains(sourceIndex) ? eps[sourceIndex] : []],
+            siteKey: v.siteKey
+        )
+    }
+
     private var metaText: String {
         [v.year, v.area, v.typeName].filter { !$0.isEmpty }.joined(separator: " · ")
     }
@@ -79,7 +91,7 @@ struct DetailView: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 82), spacing: 8)], spacing: 8) {
                         ForEach(Array(episodes.enumerated()), id: \.offset) { item in
                             NavigationLink {
-                                PlayerView(video: v, episode: item.element)
+                                PlayerView(video: selectedVideo, episode: item.element)
                             } label: {
                                 Text(item.element.name)
                                     .font(.footnote)

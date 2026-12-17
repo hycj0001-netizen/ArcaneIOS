@@ -24,7 +24,7 @@ APK 无法机械转成 IPA，因此这里逐模块用 iOS 原生实现等价功�
 - [x] 端到端集成测试：`Tests/cms_client_smoke` + `Tests/mock_cms_server.py`（15 项断言：对本机模拟采集服务的 JSON/XML 分类、分页列表、搜索、详情与 HTTP 404/500 错误映射，真实走 URLSession），Windows 上已实际编译运行通过，并纳入 CI
 - [x] 调研文档：`Docs/M3-tvbox-js-runtime-notes.md`（APK 内 Node payload 结构、mac-host.js 依赖的 Node 能力、iOS 侧 M3 走 nodejs-mobile 的结论）
 - [x] iOS 16 兼容性修正：`.topBarTrailing` 改为 `.navigationBarTrailing`，移除 iOS 16 不确定的 Section footer 写法
-- [ ] M1 余项：自定义播放控制层（进度拖动、字幕切换）、画中画按钮、AirPlay 投屏
+- [x] M1 播放控制层：改用 `AVPlayerViewController` 原生控制（进度条拖动、字幕/音轨、AirPlay、全屏、画中画），叠加自定义底部选集条与倍速菜单；详情页按所选播放源传入剧集；播放页切集自动记入历史
 - [ ] M2 解码增强：KSPlayer / VLCKit / libmpv xcframework（MKV/FLV/AVI/TS 等封装）
 - [x] M3 预备：还原原包 Node 宿主脚本到 `Resources/nodejs-project/`（sha256 校验 12/12）、集成 nodejs-mobile v18.20.4 xcframework（NodeRunner ObjC++ 桥 + NodeHost 启动封装）、M3 调研文档
 - [ ] M3 余项：/msg 本地服务与引擎包安装、TVBox JS 爬虫宿主（`tvbox_js/host.js`）接入、Python 运行时、弹幕、多仓、直播 JSON 源
