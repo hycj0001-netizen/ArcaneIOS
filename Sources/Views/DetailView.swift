@@ -17,6 +17,8 @@ struct DetailView: View {
     @State private var jumpError: String?
     @State private var activeEpisode: CmsEpisode?
     @State private var autoPlayed = false
+    @State private var playerVideo: CmsVideo?
+    @State private var showPlayer = false
 
     private var v: CmsVideo { detail ?? video }
 
@@ -61,31 +63,41 @@ struct DetailView: View {
         )
         .navigationTitle(v.name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    appState.toggleFavorite(v)
-                } label: {
-                    Image(systemName: appState.isFavorite(v) ? "star.fill" : "star")
-                        .foregroundStyle(appState.isFavorite(v) ? Color.yellow : Color.primary)
-                }
-            }
-        }
+        .toolbar(content: detailToolbar)
         .task {
             await loadDetailIfNeeded()
         }
-        .navigationDestination(item: $activeEpisode) { ep in
-            PlayerView(video: selectedVideo, episode: ep)
+        .fullScreenCover(isPresented: $showPlayer) {
+            if let pv = playerVideo, let ep = activeEpisode {
+                NavigationStack {
+                    PlayerView(video: pv, episode: ep)
+                }
+            }
         }
         .onChange(of: sourceIndex) { _, newValue in
             rememberLine(index: newValue)
         }
     }
 
+    @ToolbarContentBuilder
+    private func detailToolbar() -> some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                appState.toggleFavorite(v)
+            } label: {
+                Image(systemName: appState.isFavorite(v) ? "star.fill" : "star")
+                    .foregroundStyle(appState.isFavorite(v) ? Color.yellow : Color.primary)
+            }
+        }
+    }
+
     private func play(_ ep: CmsEpisode) {
         LineFollowStore.remember(siteKey: site.key, videoId: v.id, lineName: currentLineName)
-        appState.recordWatch(video: selectedVideo, episode: ep)
+        let sv = selectedVideo
+        appState.recordWatch(video: sv, episode: ep)
+        playerVideo = sv
         activeEpisode = ep
+        showPlayer = true
     }
 
     private func rememberLine(index: Int) {
