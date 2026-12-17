@@ -236,5 +236,12 @@ check(replaced.count == 8 && replaced.last?.label == "Y", "同 id 徽章覆盖")
 check(BadgeStore.removing(id: "custom-x", from: added).count == 7, "移除徽章")
 check(MediaBadge(id: "x", label: "x", keywords: [], colorHex: "E53935").color.red == 0xE5 / 255.0, "徽章颜色解析")
 
+// 19. 下载任务进度（DownloadTaskItem）
+check(DownloadTaskItem.progress(downloaded: 50, total: 100) == 0.5, "下载进度 50%")
+check(DownloadTaskItem.progress(downloaded: 200, total: 100) == 1.0, "下载进度不超过 100%")
+check(DownloadTaskItem.progress(downloaded: 0, total: 0) == 0, "未知大小进度为 0")
+check(DownloadTaskItem.progress(downloaded: 10, total: 0) == 0, "总大小未知时不计算")
+check(DownloadTaskItem.progress(downloaded: -5, total: 100) == 0, "负进度为 0")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

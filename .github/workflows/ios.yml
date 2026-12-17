@@ -75,6 +75,7 @@ jobs:
             Sources/Models/BackupModels.swift \
             Sources/Models/ThemeModels.swift \
             Sources/Models/BadgeModels.swift \
+            Sources/Models/DownloadModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

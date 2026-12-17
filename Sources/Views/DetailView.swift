@@ -6,6 +6,7 @@ struct DetailView: View {
 
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var modPrefs: ModPrefs
+    @EnvironmentObject private var downloads: DownloadManager
     @State private var detail: CmsVideo?
     @State private var loading = false
     @State private var errorText: String?
@@ -67,6 +68,18 @@ struct DetailView: View {
         .task {
             await loadDetailIfNeeded()
         }
+        .contextMenu {
+            Button {
+                downloads.enqueue(video: v, episode: episodes.first ?? episode)
+            } label: {
+                Label("下载当前剧集", systemImage: "arrow.down.circle")
+            }
+            Button {
+                appState.toggleFavorite(v)
+            } label: {
+                Label(appState.isFavorite(v) ? "取消收藏" : "收藏", systemImage: appState.isFavorite(v) ? "star.slash" : "star")
+            }
+        }
         .fullScreenCover(isPresented: $showPlayer) {
             if let pv = playerVideo, let ep = activeEpisode {
                 NavigationStack {
@@ -87,6 +100,13 @@ struct DetailView: View {
             } label: {
                 Image(systemName: appState.isFavorite(v) ? "star.fill" : "star")
                     .foregroundStyle(appState.isFavorite(v) ? Color.yellow : Color.primary)
+            }
+        }
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                downloads.enqueue(video: v, episode: episodes.first ?? episode)
+            } label: {
+                Image(systemName: "arrow.down.circle")
             }
         }
     }

@@ -6,6 +6,7 @@ import AVFoundation
 struct ArcaneIOSApp: App {
     @StateObject private var appState = AppState()
     @StateObject private var modPrefs = ModPrefs.shared
+    @StateObject private var downloads = DownloadManager.shared
 
     init() {
         let session = AVAudioSession.sharedInstance()
@@ -20,6 +21,7 @@ struct ArcaneIOSApp: App {
             RootView()
                 .environmentObject(appState)
                 .environmentObject(modPrefs)
+                .environmentObject(downloads)
                 .background(theme.background.ignoresSafeArea())
                 .tint(theme.accent)
                 .preferredColorScheme(theme.preferredScheme)

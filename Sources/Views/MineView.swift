@@ -79,6 +79,11 @@ struct MineView: View {
                     } label: {
                         LabeledContent("备份与恢复", value: "JSON")
                     }
+                    NavigationLink {
+                        DownloadCenterView()
+                    } label: {
+                        LabeledContent("下载中心", value: "\(DownloadManager.shared.tasks.count) 个任务")
+                    }
                 }
 
                 Section("JS 爬虫运行时（M3）") {
