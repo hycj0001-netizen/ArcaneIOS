@@ -51,33 +51,15 @@ struct DetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                DetailHeaderView(video: v, metaText: metaText)
-                if loading {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text("正在获取播放地址…").font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-                if let e = errorText {
-                    Text(e).font(.caption).foregroundStyle(.orange)
-                }
-                DetailIntroView(content: v.content, expanded: $introExpanded)
-                DetailSourcePickerView(playFrom: v.playFrom, sourceIndex: $sourceIndex, currentLineName: currentLineName)
-                DetailEpisodeSectionView(
-                    episodes: episodes,
-                    orderedEpisodes: orderedEpisodes,
-                    order: $episodeOrder,
-                    simplified: $simplifiedNames,
-                    jumpTarget: $jumpTarget,
-                    jumpError: jumpError,
-                    listMode: modPrefs.episodeListMode == "list",
-                    onJump: { jumpToEpisode() },
-                    onPlay: { ep in play(ep) }
-                )
-                DetailRecommendationsView(videos: appState.videos, currentId: v.id, siteKey: site.key, activeSiteKey: appState.activeSiteKey, site: site)
-            }
-            .padding()
+            ScrollViewContent(
+                video: v, metaText: metaText, loading: loading, errorText: errorText,
+                introExpanded: $introExpanded, playFrom: v.playFrom, sourceIndex: $sourceIndex,
+                currentLineName: currentLineName, episodes: episodes, orderedEpisodes: orderedEpisodes,
+                episodeOrder: $episodeOrder, simplifiedNames: $simplifiedNames, jumpTarget: $jumpTarget,
+                jumpError: jumpError, listMode: modPrefs.episodeListMode == "list",
+                allVideos: appState.videos, siteKey: site.key, activeSiteKey: appState.activeSiteKey,
+                site: site, onJump: { jumpToEpisode() }, onPlay: { ep in play(ep) }
+            )
         }
         .navigationTitle(v.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -170,6 +152,60 @@ struct DetailView: View {
 }
 
 // MARK: - 子视图（拆小，避免 SwiftUI 类型检查超时）
+
+private struct ScrollViewContent: View {
+    let video: CmsVideo
+    let metaText: String
+    let loading: Bool
+    let errorText: String?
+    @Binding var introExpanded: Bool
+    let playFrom: [String]
+    @Binding var sourceIndex: Int
+    let currentLineName: String
+    let episodes: [CmsEpisode]
+    let orderedEpisodes: [CmsEpisode]
+    @Binding var episodeOrder: EpisodeOrder
+    @Binding var simplifiedNames: Bool
+    @Binding var jumpTarget: String
+    let jumpError: String?
+    let listMode: Bool
+    let allVideos: [CmsVideo]
+    let siteKey: String
+    let activeSiteKey: String?
+    let site: TVBoxSite
+    let onJump: () -> Void
+    let onPlay: (CmsEpisode) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            DetailHeaderView(video: video, metaText: metaText)
+            if loading {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("正在获取播放地址…").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            if let e = errorText {
+                Text(e).font(.caption).foregroundStyle(.orange)
+            }
+            DetailIntroView(content: video.content, expanded: $introExpanded)
+            DetailSourcePickerView(playFrom: playFrom, sourceIndex: $sourceIndex, currentLineName: currentLineName)
+            DetailEpisodeSectionView(
+                episodes: episodes,
+                orderedEpisodes: orderedEpisodes,
+                order: $episodeOrder,
+                simplified: $simplifiedNames,
+                jumpTarget: $jumpTarget,
+                jumpError: jumpError,
+                listMode: listMode,
+                onJump: onJump,
+                onPlay: onPlay
+            )
+            DetailRecommendationsView(videos: allVideos, currentId: video.id, siteKey: siteKey, activeSiteKey: activeSiteKey, site: site)
+        }
+        .padding()
+    }
+}
 
 private struct DetailHeaderView: View {
     let video: CmsVideo
