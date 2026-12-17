@@ -15,7 +15,7 @@
 | 我的（观看活动、最近观看、追剧、日历、类型分布、刷剧 TOP3、观看时长统计） | `ProfileScreenKt`、`WatchLibraryScreensKt` | `MineView` + `WatchStatsView` | 🟡 观看活动统计已做（总数/今日/7天/本月/电影剧集/TOP3/类型分布）；缺追剧日历、观看时长 |
 | 设置/资料库（订阅、站源管理、播放设置、显示、缓存、备份恢复、TMDB、弹幕 API、Python 源、网页主页、主题、日志） | `LibraryScreensKt`（235 条文案） | `MineView` + `ModSettingsView` + `BackupView` | 🟡 有订阅/站点/内核/主题/备份恢复(JSON)；缺缓存、TMDB、弹幕 API、网页主页、日志 |
 | 数据模型 | `ArcaneModel`、`WatchEntry`、`PlayerSession` | `AppState`、`WatchHistoryItem` | 🟡 |
-| 爬虫/播放桥 | `spider`(182)、`node`(193)、`playback`(372) | `NodeHost`/`JSBridge`/`JSMessageServer` | 🟡 桥已通，csp_ 路由未接 |
+| 爬虫/播放桥 | `spider`(182)、`node`(193)、`playback`(372) | `NodeHost`/`JSBridge`/`JSMessageServer` + `JSSpiderClient`/`JSSpiderParser` | 🟡 csp_ 站点已路由到 /rpc（分类/列表/搜索/详情/playerContent）；JS 运行时未就绪时给出明确提示；待真机引擎包验证 |
 | 局域网/WebDAV/更新 | `lan`(21)、`WebDavStatusSection`、`update` | — | ⬜ |
 
 ## 二、mod 层（`com.arcane.android.modfix`，49 个顶层类）
