@@ -1,4 +1,4 @@
-# Android（Arcane mod 1.0.60beta107）→ iOS 功能对照与实现矩阵
+﻿# Android（Arcane mod 1.0.60beta107）→ iOS 功能对照与实现矩阵
 
 来源：完整源码包 `Arcane1060beta107-full-code.7z`（7 个 smali 包，31943 类）+ 120 个界面类解出的 1505 条中文文案（见 `Docs/android-ui-strings.json`）。
 状态标记：✅ iOS 已实现　🟡 部分实现　⬜ 未实现
@@ -22,16 +22,16 @@
 
 | modfix 类 | 功能（由偏好键与文案推断） | iOS 状态 |
 |---|---|---|
-| `ExactSearch` | 精确搜索（`exact_search`） | ⬜ |
-| `SiteSearch` | 只搜指定站源（`site_search`） | ⬜ |
-| `EpisodeList` | 选集列表模式（`episode_list_mode`） | 🟡 播放页选集条 |
-| `LineFollow` | 换线跟随（记住线路，换源后跟随） | ⬜ |
-| `LineProbe` / `LineBadge` / `LineBadgeText` | 线路探测、线路徽章 | ⬜ |
+| `ExactSearch` | 精确搜索（`exact_search`） | ✅ `!关键词` 语法 + 搜索页提示 + 设置默认项 |
+| `SiteSearch` | 只搜指定站源（`site_search`） | ✅ `@源名 关键词` 语法 + 搜索站源列表与置顶 |
+| `EpisodeList` | 选集列表模式（`episode_list_mode`） | ✅ 详情页正/倒序、精简集名、跳转到第 N 集、网格/列表样式切换 |
+| `LineFollow` | 换线跟随（记住线路，换源后跟随） | ✅ LineFollowStore 记住每条影片上次线路并自动选中 |
+| `LineProbe` / `LineBadge` / `LineBadgeText` | 线路探测、线路徽章 | 🟡 LineBadge 徽章推断（4K/蓝光/HLS 等）；LineProbe 未做 |
 | `SubSwitch` / `SubPopup` / `SubtitleKeep` | 字幕切换、字幕弹窗、字幕保持 | ⬜（AVPlayer 原生字幕菜单） |
 | `MpvInline` / `MpvKernel` / `MpvPlayerActivity` | MPV 内联/内核选择/播放页 | 🟡 内核选择已做（AVPlayer/VLC） |
 | `PipButton` / `PipBadgeOverlay` | 画中画按钮与徽章浮层（`modfix_pip_browse`/`modfix_pip_exit`） | 🟡 原生 PiP 可用，缺按钮与浮层 |
 | `ProgressOverlay` | 进度浮层 | ⬜ |
-| `DetailAuto` / `DetailPage` | 进详情页自动播放（`detail_autoplay`、`detail_pull_play`） | ⬜ |
+| `DetailAuto` / `DetailPage` | 进详情页自动播放（`detail_autoplay`、`detail_pull_play`） | 🟡 自动播放已做（设置可开）；下滑小窗未做 |
 | `DoubanHot` | 豆瓣热榜 | ⬜ |
 | `TmdbCover` | TMDB 封面（`arcane_tmdb_cover`） | ⬜ |
 | `DownloadCenter` | 下载中心（`arcane_downloads`，954 KB 类） | ⬜ |
