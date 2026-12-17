@@ -51,6 +51,43 @@ struct MineView: View {
                     } label: {
                         LabeledContent("我的收藏", value: "\(appState.favorites.count)")
                     }
+                    Picker("默认播放内核", selection: Binding(
+                        get: { appState.playbackEngine },
+                        set: { appState.setPlaybackEngine($0) }
+                    )) {
+                        ForEach(PlaybackEngine.allCases) { e in
+                            Text(e.displayName).tag(e)
+                        }
+                    }
+                    Text(PlaybackCapabilities.hasVLC
+                         ? "已集成 MobileVLCKit：MKV/FLV/TS 等封装自动走 VLC，HLS/MP4 走 AVPlayer。"
+                         : "当前构建未集成 MobileVLCKit：仅 AVPlayer 原生 HLS/MP4。")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("JS 爬虫运行时（M3）") {
+                    switch appState.jsRuntimeState {
+                    case .idle:
+                        Button("启动 JS 运行时") { appState.startJSRuntime() }
+                    case .starting:
+                        HStack(spacing: 8) { ProgressView(); Text("正在启动…").foregroundStyle(.secondary) }
+                    case .running:
+                        LabeledContent("状态", value: "运行中")
+                        if appState.jsEnginePort > 0 {
+                            LabeledContent("引擎端口", value: "\(appState.jsEnginePort)")
+                        }
+                        if appState.jsHostPort > 0 {
+                            LabeledContent("爬虫宿主端口", value: "\(appState.jsHostPort)")
+                        }
+                    case .failed(let message):
+                        Text(message)
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                    }
+                    Text("NodeMobile (Node 18.20.4) 已内置；csp_ 爬虫源需要把引擎包（含 index.js / index.config.js）放入 Application Support/nodejs-project/engine/ 后启动。")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
 
                 if appState.config != nil {
@@ -95,7 +132,7 @@ struct MineView: View {
                 Section("关于") {
                     LabeledContent("应用", value: "Arcane mod")
                     LabeledContent("版本", value: "1.0.60beta107")
-                    LabeledContent("iOS 版", value: "SwiftUI 重写版 M1")
+                    LabeledContent("iOS 版", value: "SwiftUI 重写版 M1/M2/M3")
                 }
             }
             .navigationTitle("我的")

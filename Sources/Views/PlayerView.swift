@@ -1,6 +1,9 @@
 import SwiftUI
 import AVKit
 import Combine
+#if canImport(MobileVLCKit)
+import MobileVLCKit
+#endif
 
 /// 对应 FongMi `PlayerActivity` 的播放内核状态机（AVPlayer 版）。
 /// 进度保存、倍速、续播都在这里；UI 只负责展示。
@@ -186,18 +189,48 @@ struct PlayerView: View {
 
     @EnvironmentObject private var appState: AppState
     @StateObject private var controller = PlayerController()
+    @StateObject private var vlcController = VLCPlayerController()
     private let rates: [Double] = [0.75, 1.0, 1.25, 1.5, 2.0]
+
+    /// 当前实际使用的内核（auto 按地址后缀解析）。
+    private var resolvedEngine: PlaybackEngine {
+        appState.playbackEngine.resolve(for: playbackURL)
+    }
+
+    private var playbackURL: URL {
+        let raw = episode.url.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = raw.hasPrefix("//") ? "https:" + raw : raw
+        return URL(string: normalized) ?? URL(string: "about:blank")!
+    }
+
+    /// 是否走 VLC（仅当编译期已链接 MobileVLCKit 时才可能为 true）。
+    private var useVLC: Bool {
+        #if canImport(MobileVLCKit)
+        return resolvedEngine == .vlc
+        #else
+        return false
+        #endif
+    }
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            // 原生播放器控制器：自带进度条拖动、字幕/音轨选择、AirPlay、全屏
-            AVPlayerViewControllerRepresentable(player: controller.player)
-                .ignoresSafeArea()
-            if let error = controller.errorText {
-                errorOverlay(error)
+            if useVLC {
+                // M2 后备内核：VLC 播放 MKV/FLV/TS 等 AVPlayer 不支持的封装
+                VLCPlayerView(controller: vlcController)
+                    .ignoresSafeArea()
+                if let error = vlcController.errorText {
+                    errorOverlay(error)
+                }
+            } else {
+                // 原生播放器控制器：自带进度条拖动、字幕/音轨选择、AirPlay、全屏
+                AVPlayerViewControllerRepresentable(player: controller.player)
+                    .ignoresSafeArea()
+                if let error = controller.errorText {
+                    errorOverlay(error)
+                }
             }
-            if controller.isReady, !controller.episodes.isEmpty {
+            if (useVLC ? vlcController.isReady : controller.isReady), !controller.episodes.isEmpty {
                 episodeBar
             }
         }
@@ -208,23 +241,50 @@ struct PlayerView: View {
                 Menu {
                     ForEach(rates, id: \.self) { r in
                         Button {
-                            controller.setRate(r)
+                            applyRate(r)
                         } label: {
                             Text(String(format: "%.2gx", r))
                         }
                     }
+                    Divider()
+                    Menu("播放内核") {
+                        ForEach(PlaybackEngine.allCases) { e in
+                            Button {
+                                appState.setPlaybackEngine(e)
+                                reloadCurrent()
+                            } label: {
+                                Text(e.displayName + (e == appState.playbackEngine ? " ✓" : ""))
+                            }
+                        }
+                    }
                 } label: {
-                    Text(String(format: "%.2gx", controller.rate))
+                    Text(String(format: "%.2gx", appState.playbackEngine == .vlc ? vlcController.rate : controller.rate))
                 }
             }
         }
         .onAppear {
-            let idx = video.episodes.firstIndex(where: { $0.contains(episode) }) ?? 0
-            appState.recordWatch(video: video, episode: episode)
-            controller.load(video: video, episode: episode, episodeIndex: idx)
+            reloadCurrent()
         }
         .onDisappear {
             controller.stop()
+            vlcController.stop()
+        }
+    }
+
+    private func applyRate(_ r: Double) {
+        controller.setRate(r)
+        vlcController.setRate(r)
+    }
+
+    private func reloadCurrent() {
+        let idx = video.episodes.firstIndex(where: { $0.contains(episode) }) ?? 0
+        appState.recordWatch(video: video, episode: episode)
+        controller.stop()
+        vlcController.stop()
+        if useVLC {
+            vlcController.load(url: playbackURL)
+        } else {
+            controller.load(video: video, episode: episode, episodeIndex: idx)
         }
     }
 
@@ -259,7 +319,15 @@ struct PlayerView: View {
                     ForEach(Array(controller.episodes.enumerated()), id: \.offset) { idx, ep in
                         Button {
                             appState.recordWatch(video: video, episode: ep)
-                            controller.load(video: video, episode: ep, episodeIndex: idx)
+                            controller.stop()
+                            vlcController.stop()
+                            if useVLC {
+                                let raw = ep.url.trimmingCharacters(in: .whitespacesAndNewlines)
+                                let normalized = raw.hasPrefix("//") ? "https:" + raw : raw
+                                if let u = URL(string: normalized) { vlcController.load(url: u) }
+                            } else {
+                                controller.load(video: video, episode: ep, episodeIndex: idx)
+                            }
                         } label: {
                             Text(ep.name)
                                 .font(.caption)

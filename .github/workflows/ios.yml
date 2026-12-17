@@ -4,20 +4,29 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      with_vlc:
+        description: "Link MobileVLCKit (M2 decode kernel, ~222 MB download)"
+        type: boolean
+        default: true
 
 concurrency:
   group: ios-build-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # VLC 内核开关：默认 true；想快速出包时在 workflow_dispatch 里取消勾选
+  WITH_VLC: ${{ github.event.inputs.with_vlc || 'true' }}
+
 jobs:
   build:
     name: Build unsigned IPA
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Select latest stable Xcode
         run: |
@@ -40,6 +49,16 @@ jobs:
       - name: Generate Xcode project
         run: |
           xcodegen generate
+          ls -la
+
+      - name: Install MobileVLCKit (M2 decode kernel)
+        if: env.WITH_VLC == 'true'
+        run: |
+          set -euo pipefail
+          brew install cocoapods
+          pod --version
+          # MobileVLCKit 3.7.5 预编译包约 222 MB，首次下载较慢
+          pod install --repo-update --verbose 2>&1 | tail -40
           ls -la
 
       - name: Run parser smoke tests
@@ -87,8 +106,15 @@ jobs:
       - name: Archive (unsigned)
         run: |
           set -o pipefail
+          # 有 Podfile.lock 时用 workspace（带 MobileVLCKit），否则退回 xcodeproj
+          if [ -f ArcaneIOS.xcworkspace/contents.xcworkspacedata ]; then
+            BUILD_TARGET=(-workspace ArcaneIOS.xcworkspace)
+          else
+            BUILD_TARGET=(-project ArcaneIOS.xcodeproj)
+          fi
+          echo "using: ${BUILD_TARGET[*]}"
           xcodebuild \
-            -project ArcaneIOS.xcodeproj \
+            "${BUILD_TARGET[@]}" \
             -scheme ArcaneIOS \
             -configuration Release \
             -sdk iphoneos \
@@ -112,7 +138,7 @@ jobs:
           zip -r -y "$GITHUB_WORKSPACE/ArcaneIOS-unsigned.ipa" Payload
 
       - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: ArcaneIOS-unsigned-ipa
           path: ArcaneIOS-unsigned.ipa

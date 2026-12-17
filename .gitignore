@@ -1,6 +1,7 @@
 # Xcode
 *.xcodeproj
 *.xcworkspace
+Pods/
 xcuserdata/
 DerivedData/
 build/

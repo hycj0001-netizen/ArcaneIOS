@@ -51,11 +51,21 @@ final class AppState: ObservableObject {
     @Published var disabledSiteKeys: Set<String> = []
     @Published var favorites: [CmsVideo] = []
 
+    /// M2：播放内核偏好（auto / native / vlc），对应原 APK 的 EXO/MPV 切换。
+    @Published var playbackEngine: PlaybackEngine = .auto
+
+    /// M3：JS 爬虫运行时状态（来自 NodeHost）。
+    @Published var jsRuntimeState: NodeHost.State = .idle
+    @Published var jsEnginePort: Int = 0
+    @Published var jsHostPort: Int = 0
+
     private let storageKey = "arcane.subscriptions.v1"
     private let activeKey = "arcane.activeSubscription.v1"
     private let historyKey = "arcane.history.v1"
     private let disabledSitesKey = "arcane.disabledSites.v1"
     private let favoritesKey = "arcane.favorites.v1"
+    private let engineKey = "arcane.playbackEngine.v1"
+    private var nodeCancellables: [AnyCancellable] = []
 
     init() {
         load()
@@ -110,6 +120,13 @@ final class AppState: ObservableObject {
            let saved = try? JSONDecoder().decode([CmsVideo].self, from: data) {
             favorites = saved
         }
+        if let raw = UserDefaults.standard.string(forKey: engineKey), let e = PlaybackEngine(rawValue: raw) {
+            playbackEngine = e
+        }
+        let host = NodeHost.shared
+        host.$state.receive(on: RunLoop.main).sink { [weak self] s in self?.jsRuntimeState = s }.store(in: &nodeCancellables)
+        host.$enginePort.receive(on: RunLoop.main).sink { [weak self] p in self?.jsEnginePort = p }.store(in: &nodeCancellables)
+        host.$jsHostPort.receive(on: RunLoop.main).sink { [weak self] p in self?.jsHostPort = p }.store(in: &nodeCancellables)
         if let sub = activeSubscription {
             Task { await loadConfig(sub) }
         }
@@ -140,6 +157,16 @@ final class AppState: ObservableObject {
             UserDefaults.standard.set(data, forKey: storageKey)
         }
         UserDefaults.standard.set(activeSubscriptionID?.uuidString, forKey: activeKey)
+    }
+
+    func setPlaybackEngine(_ engine: PlaybackEngine) {
+        playbackEngine = engine
+        UserDefaults.standard.set(engine.rawValue, forKey: engineKey)
+    }
+
+    /// 尝试启动 JS 运行时（NodeMobile + 引擎包）。引擎包未安装时返回明确状态。
+    func startJSRuntime() {
+        NodeHost.shared.startIfNeeded()
     }
 
     // MARK: - 站点开关与收藏
