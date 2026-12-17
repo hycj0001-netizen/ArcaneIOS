@@ -158,12 +158,19 @@ struct DetailView: View {
             maybeAutoPlay()
             return
         }
-        guard site.isCms else { return }
+        guard site.isCms || (site.isSpider && appState.jsSpiderReady) else {
+            if site.isSpider && !appState.jsSpiderReady {
+                errorText = "该片源是 csp_ 爬虫源，需先在「我的 → JS 爬虫运行时」安装引擎包并启动"
+            }
+            return
+        }
         if loading { return }
         loading = true
         defer { loading = false }
         do {
-            let d = try await CmsClient.detail(site: site, id: video.id)
+            let d = site.isSpider
+                ? try await JSSpiderClient().detail(site: site, id: video.id)
+                : try await CmsClient.detail(site: site, id: video.id)
             if !d.episodes.isEmpty && d.episodes.contains(where: { !$0.isEmpty }) {
                 detail = d
                 sourceIndex = 0

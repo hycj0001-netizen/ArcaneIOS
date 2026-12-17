@@ -14,7 +14,11 @@ $outDir = Join-Path $env:TEMP 'arcaneios-js-smoke'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
 $sources = @(
+  (Join-Path $root 'Sources\Models\CmsModels.swift'),
+  (Join-Path $root 'Sources\Models\TVBoxModels.swift'),
+  (Join-Path $root 'Sources\Services\CmsParser.swift'),
   (Join-Path $root 'Sources\Services\JSBridge.swift'),
+  (Join-Path $root 'Sources\Services\JSSpiderParser.swift'),
   (Join-Path $root 'Tests\js_bridge_smoke\main.swift')
 )
 $exe = Join-Path $outDir 'js_smoke.exe'

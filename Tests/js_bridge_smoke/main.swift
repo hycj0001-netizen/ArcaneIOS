@@ -77,5 +77,28 @@ do {
     check(false, "异常类型不符: \(error)")
 }
 
+// JSSpiderParser：爬虫返回 JSON → Cms 模型（纯解析逻辑，来自 JSSpiderParser.swift）
+let homeJSON = """
+{"class":[{"type_id":"1","type_name":"电影"},{"type_id":"2","type_name":"剧集"}],"list":[{"vod_id":101,"vod_name":"爬虫影片","vod_pic":"https://img/p.jpg","vod_remarks":"HD","vod_year":"2026","type_name":"动作","vod_play_from":"m3u8","vod_play_url":"第1集$https://a/1.m3u8#第2集$https://a/2.m3u8"}]}
+"""
+let cats = JSSpiderParser.categories(fromJSON: homeJSON)
+check(cats.count == 2 && cats[0].name == "电影" && cats[1].id == "2", "爬虫分类解析")
+let vids = JSSpiderParser.videos(fromJSON: homeJSON, siteKey: "csp_demo")
+check(vids.count == 1 && vids[0].name == "爬虫影片" && vids[0].siteKey == "csp_demo", "爬虫影片列表解析")
+check(vids.first?.episodes.first?.count == 2, "爬虫剧集解析")
+let detailJSON = """
+{"list":[{"vod_id":"9","vod_name":"详情片","vod_pic":"","vod_play_from":"m3u8$$$mp4","vod_play_url":"正片$https://a/x.m3u8$$$正片$https://a/y.mp4"}]}
+"""
+let dv = JSSpiderParser.detail(fromJSON: detailJSON, siteKey: "csp_demo")
+check(dv?.name == "详情片" && dv?.playFrom == ["m3u8", "mp4"], "爬虫详情多线路")
+check(JSSpiderParser.detail(fromJSON: "{\"list\":[]}", siteKey: "k") == nil, "爬虫详情空返回 nil")
+let playJSON = """
+{"parse":0,"playUrl":"https://cdn/x.m3u8","header":{"Referer":"https://ref/","User-Agent":"UA"}}
+"""
+let p = JSSpiderParser.player(fromJSON: playJSON)
+check(p?.url == "https://cdn/x.m3u8" && p?.parse == 0 && p?.headers["Referer"] == "https://ref/", "爬虫播放地址解析")
+check(JSSpiderParser.player(fromJSON: "{}") == nil, "爬虫播放空返回 nil")
+check(JSSpiderParser.categories(fromJSON: "bad json").isEmpty, "爬虫非法 JSON 返回空")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

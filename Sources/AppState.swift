@@ -171,6 +171,12 @@ final class AppState: ObservableObject {
         NodeHost.shared.startIfNeeded()
     }
 
+    /// 解析爬虫源的播放地址（playerContent），返回可直接播放的 url。
+    func resolveSpiderPlay(site: TVBoxSite, flag: String, id: String) async throws -> String {
+        let r = try await JSSpiderClient().player(site: site, flag: flag, id: id)
+        return r.url
+    }
+
     // MARK: - 站点开关与收藏
 
     func isSiteEnabled(_ site: TVBoxSite) -> Bool {
@@ -322,11 +328,39 @@ final class AppState: ObservableObject {
 
     // MARK: - 站点 / 分类 / 列表
 
+    /// 爬虫源是否可用（Node 运行时已上报 JS 宿主端口）。
+    var jsSpiderReady: Bool { NodeHost.shared.bridge.isReady }
+
     func selectSite(_ site: TVBoxSite) async {
         activeSiteKey = site.key
         resetContent()
+        if site.isSpider {
+            guard jsSpiderReady else {
+                contentState = .failed("「\(site.name)」是 csp_ 爬虫源（\(site.api.isEmpty ? "无 HTTP 采集接口" : site.api)）。JS 运行时尚未就绪：请先在「我的 → JS 爬虫运行时」安装引擎包并启动。当前可直接使用 HTTP JSON/XML 采集源。")
+                return
+            }
+            contentState = .loading
+            do {
+                let spider = JSSpiderClient()
+                let cats = try await spider.categories(site: site)
+                guard activeSiteKey == site.key else { return }
+                categories = cats
+                currentCategoryId = cats.first?.id
+                let firstTid = cats.first?.id
+                let list = try await spider.videos(site: site, categoryId: firstTid, page: 1)
+                guard activeSiteKey == site.key else { return }
+                videos = list
+                currentPage = 1
+                hasMore = list.count >= 10
+                contentState = .loaded
+            } catch {
+                guard activeSiteKey == site.key else { return }
+                contentState = .failed("爬虫源加载失败：\(CmsClient.friendly(error))")
+            }
+            return
+        }
         guard site.isCms else {
-            contentState = .failed("「\(site.name)」是 csp_ 爬虫源（\(site.api.isEmpty ? "无 HTTP 采集接口" : site.api)），需要 JS/PY 运行时，M3 阶段接入。当前版本可直接使用 HTTP JSON/XML 采集源。")
+            contentState = .failed("「\(site.name)」不支持当前运行方式（api=\(site.api)）。当前版本支持 HTTP 采集源与已就绪的 csp_ 爬虫源。")
             return
         }
         contentState = .loading
@@ -348,7 +382,26 @@ final class AppState: ObservableObject {
     }
 
     func loadVideos(categoryId: String?, page: Int, append: Bool) async {
-        guard let site = activeSite, site.isCms else { return }
+        guard let site = activeSite else { return }
+        if site.isSpider {
+            guard jsSpiderReady else { return }
+            let key = site.key
+            if append { contentState = .loading } else { contentState = .loading; videos = [] }
+            do {
+                let list = try await JSSpiderClient().videos(site: site, categoryId: categoryId, page: page)
+                guard activeSiteKey == key else { return }
+                if append { videos.append(contentsOf: list) } else { videos = list }
+                currentPage = page
+                currentCategoryId = categoryId
+                hasMore = list.count >= 10
+                contentState = .loaded
+            } catch {
+                guard activeSiteKey == key else { return }
+                if append { contentState = .loaded } else { contentState = .failed(CmsClient.friendly(error)) }
+            }
+            return
+        }
+        guard site.isCms else { return }
         let key = site.key
         if append {
             // 保持现有列表，底部按钮显示进度
@@ -376,7 +429,7 @@ final class AppState: ObservableObject {
     }
 
     func selectCategory(_ category: CmsCategory) async {
-        guard activeSite?.isCms == true else { return }
+        guard let site = activeSite, site.isCms || site.isSpider else { return }
         resetContent()
         currentCategoryId = category.id
         await loadVideos(categoryId: category.id, page: 1, append: false)
@@ -384,7 +437,7 @@ final class AppState: ObservableObject {
 
     /// 首页「最新」：不指定分类，拉取源站最新入库。
     func selectLatest() async {
-        guard activeSite?.isCms == true else { return }
+        guard let site = activeSite, site.isCms || site.isSpider else { return }
         resetContent()
         currentCategoryId = nil
         await loadVideos(categoryId: nil, page: 1, append: false)
@@ -466,9 +519,9 @@ final class AppState: ObservableObject {
 
     // MARK: - 聚合搜索
 
-    /// 可搜索站源（用于搜索页的站源选择与「@源名」语法）。
+    /// 可搜索站源（用于搜索页的站源选择与「@源名」语法）：HTTP 采集源 + 已就绪的 csp_ 爬虫源。
     var searchableSites: [TVBoxSite] {
-        sites.filter { $0.isCms && $0.searchable }
+        sites.filter { ($0.isCms || ($0.isSpider && jsSpiderReady)) && $0.searchable }
     }
 
     /// 搜索：支持 `@源名 关键词`（SiteSearch 只搜指定站源）与 `!关键词`（ExactSearch 精确搜索）。
@@ -495,9 +548,10 @@ final class AppState: ObservableObject {
         }
         guard !targets.isEmpty else {
             searchResults = []
+            let hasSpider = sites.contains { $0.isSpider && $0.searchable }
             searchState = .failed(query.siteName != nil
                 ? "没有名为「\(query.siteName ?? "")」的可搜索站源"
-                : "当前订阅没有可用的 HTTP 采集站点（csp_ 爬虫源需要 M3 运行时）")
+                : (hasSpider ? "当前只有 csp_ 爬虫源，JS 运行时尚未就绪（我的 → JS 爬虫运行时）" : "当前订阅没有可搜索的站源"))
             return
         }
         searchState = .loading
@@ -506,10 +560,14 @@ final class AppState: ObservableObject {
         recordSearchHistory(query.raw)
         let limited = Array(targets.prefix(8))
         var all: [CmsVideo] = []
+        let spider = JSSpiderClient()
         await withTaskGroup(of: [CmsVideo].self) { group in
             for site in limited {
                 group.addTask {
-                    (try? await CmsClient.search(site: site, keyword: query.keyword)) ?? []
+                    if site.isSpider {
+                        return (try? await spider.videos(site: site, categoryId: nil, page: 1, keyword: query.keyword)) ?? []
+                    }
+                    return (try? await CmsClient.search(site: site, keyword: query.keyword)) ?? []
                 }
             }
             for await list in group {

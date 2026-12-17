@@ -112,7 +112,11 @@ jobs:
           trap "kill $MOCK_PID 2>/dev/null || true" EXIT
           sleep 0.8
           swiftc -swift-version 5 -O -o "$RUNNER_TEMP/js_smoke" \
+            Sources/Models/CmsModels.swift \
+            Sources/Models/TVBoxModels.swift \
+            Sources/Services/CmsParser.swift \
             Sources/Services/JSBridge.swift \
+            Sources/Services/JSSpiderParser.swift \
             Tests/js_bridge_smoke/main.swift
           "$RUNNER_TEMP/js_smoke" http://127.0.0.1:18766 test-token
 

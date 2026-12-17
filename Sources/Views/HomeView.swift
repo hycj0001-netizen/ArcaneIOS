@@ -151,8 +151,8 @@ struct HomeView: View {
                     .font(.footnote)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
-                if let site = appState.activeSite, !site.isCms {
-                    Text("当前选中站点「\(site.name)」是爬虫源（\(site.api)）。iOS 版先支持 HTTP JSON/XML 采集类站点，JS/PY 爬虫运行时在 M3 接入。可以点下面的可用站点切换：")
+                if let site = appState.activeSite, !site.isCms && !site.isSpider {
+                    Text("当前选中站点「\(site.name)」的 api=\(site.api) 暂不支持。可点下面的可用站点切换：")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

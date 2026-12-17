@@ -29,6 +29,9 @@ struct TVBoxSite: Identifiable, Hashable {
         if isSpider { return false }
         return api.hasPrefix("http://") || api.hasPrefix("https://")
     }
+
+    /// csp_ 爬虫源（type>=3 或 api 以 csp_ 开头）。
+    var isCsp: Bool { isSpider }
 }
 
 /// 对应 `com.fongmi.android.tv.bean.Live` 的基础字段。
