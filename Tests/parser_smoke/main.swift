@@ -243,5 +243,34 @@ check(DownloadTaskItem.progress(downloaded: 0, total: 0) == 0, "未知大小进�
 check(DownloadTaskItem.progress(downloaded: 10, total: 0) == 0, "总大小未知时不计算")
 check(DownloadTaskItem.progress(downloaded: -5, total: 100) == 0, "负进度为 0")
 
+// 20. EPG 节目单（EpgParser / XMLTV）
+let xmltv = """
+<?xml version="1.0" encoding="UTF-8"?>
+<tv>
+<channel id="cctv1"><display-name>央视一套</display-name></channel>
+<channel id="hnws"><display-name>湖南卫视</display-name></channel>
+<programme channel="cctv1" start="20261217180000 +0800" stop="20261217190000 +0800"><title>新闻联播</title></programme>
+<programme channel="cctv1" start="20261217190000 +0800" stop="20261217200000 +0800"><title>焦点访谈 &amp; 评论</title></programme>
+<programme channel="hnws" start="20261217193000 +0800" stop="20261217210000 +0800"><title>快乐大本营</title></programme>
+</tv>
+"""
+let epg = EpgParser.parse(xmltv: xmltv)
+check(epg.count == 2, "EPG 解析出 2 个频道")
+check(epg["央视一套"]?.count == 2, "央视一套 2 个节目")
+check(epg["央视一套"]?.first?.title == "新闻联播", "节目标题解析")
+check(epg["央视一套"]?.last?.title == "焦点访谈 & 评论", "XML 实体解码")
+check(epg["央视一套"]?.first?.start == EpgParser.parseDate("20261217180000 +0800"), "节目开始时间")
+let nowInNews = EpgParser.parseDate("20261217183000 +0800")!
+let nowInFocus = EpgParser.parseDate("20261217191500 +0800")!
+let nowLate = EpgParser.parseDate("20261217220000 +0800")!
+check(EpgParser.currentProgram(channelName: "央视一套", from: epg, at: nowInNews)?.title == "新闻联播", "当前节目：新闻联播")
+check(EpgParser.currentProgram(channelName: "央视一套", from: epg, at: nowInFocus)?.title == "焦点访谈 & 评论", "当前节目：焦点访谈")
+check(EpgParser.currentProgram(channelName: "央视一套", from: epg, at: nowLate) == nil, "无当前节目返回 nil")
+check(EpgParser.currentProgram(channelName: "CCTV1", from: epg, at: nowInNews) == nil, "频道名不匹配返回 nil")
+check(EpgParser.matchChannel(channelName: "央视一套", in: epg) == "央视一套", "频道名精确匹配")
+check(EpgParser.parseDate("bad") == nil, "非法日期返回 nil")
+check(EpgParser.formatTime(nowInNews).hasSuffix(":30"), "时间格式化 HH:mm")
+check(EpgParser.formatTime(nowInNews).count == 5, "时间格式长度为 5")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

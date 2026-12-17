@@ -96,13 +96,28 @@ struct LiveView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            if appState.epgLoading {
+                HStack(spacing: 6) { ProgressView(); Text("正在读取节目单…").font(.caption).foregroundStyle(.secondary) }
+            } else if let err = appState.epgError {
+                Text(err).font(.caption).foregroundStyle(.orange)
+            } else if !appState.epg.isEmpty {
+                Text("节目单已加载：\(appState.epg.count) 个频道").font(.caption).foregroundStyle(.secondary)
+            }
             ForEach(keys, id: \.self) { key in
                 Section(key) {
                     ForEach(groups[key] ?? []) { channel in
                         NavigationLink {
                             LivePlayerView(channel: channel)
                         } label: {
-                            Text(channel.name).font(.subheadline)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(channel.name).font(.subheadline)
+                                if let current = EpgParser.currentProgram(channelName: channel.name, from: appState.epg) {
+                                    Text("正在播放：\(current.title)")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
+                            }
                         }
                     }
                 }
@@ -114,7 +129,9 @@ struct LiveView: View {
 
 struct LivePlayerView: View {
     let channel: LiveChannel
+    @EnvironmentObject private var appState: AppState
     @StateObject private var controller = PlayerController()
+    @State private var showEpg = false
 
     var body: some View {
         ZStack {
@@ -139,11 +156,66 @@ struct LivePlayerView: View {
         }
         .navigationTitle(channel.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    showEpg = true
+                } label: {
+                    Image(systemName: "list.bullet.rectangle")
+                }
+                .disabled(epgPrograms.isEmpty)
+            }
+        }
+        .sheet(isPresented: $showEpg) {
+            EpgSheet(channelName: channel.name, programs: epgPrograms)
+        }
         .onAppear {
             controller.loadLive(urlString: channel.url)
         }
         .onDisappear {
             controller.stop()
+        }
+    }
+
+    private var epgPrograms: [EpgProgram] {
+        guard let key = EpgParser.matchChannel(channelName: channel.name, in: appState.epg) else { return [] }
+        return appState.epg[key] ?? []
+    }
+}
+
+/// 节目单面板（对应 `LiveScreensKt` 的「节目单」）。
+struct EpgSheet: View {
+    let channelName: String
+    let programs: [EpgProgram]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if programs.isEmpty {
+                    Text("暂无节目信息").foregroundStyle(.secondary)
+                }
+                ForEach(Array(programs.enumerated()), id: \.offset) { _, p in
+                    let isNow = p.start <= Date() && Date() < p.end
+                    HStack {
+                        Text("\(EpgParser.formatTime(p.start)) - \(EpgParser.formatTime(p.end))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 96, alignment: .leading)
+                        Text(p.title).font(.subheadline)
+                        Spacer()
+                        if isNow {
+                            Text("正在播出").font(.caption2).foregroundStyle(Color.accentColor)
+                        }
+                    }
+                    .listRowBackground(isNow ? Color.accentColor.opacity(0.12) : nil)
+                }
+            }
+            .navigationTitle("\(channelName) · 节目单")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("关闭") { dismiss() } }
+            }
         }
     }
 }

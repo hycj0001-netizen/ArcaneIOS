@@ -36,6 +36,10 @@ final class AppState: ObservableObject {
     @Published var liveChannels: [LiveChannel] = []
     @Published var liveState: LoadState = .idle
     @Published var activeLiveName: String?
+    /// EPG 节目单：频道名 → 节目列表。
+    @Published var epg: [String: [EpgProgram]] = [:]
+    @Published var epgLoading: Bool = false
+    @Published var epgError: String?
 
     @Published var disabledSiteKeys: Set<String> = []
     @Published var favorites: [CmsVideo] = []
@@ -392,12 +396,46 @@ final class AppState: ObservableObject {
         liveChannels = []
         liveState = .idle
         activeLiveName = nil
+        epg = [:]
+        epgLoading = false
+        epgError = nil
+    }
+
+    /// 加载直播源自带的 EPG（`lives[].epg` 为 XMLTV 地址），解析后缓存到 `epg`。
+    func loadEpg(for live: TVBoxLive) async {
+        let epgURL = live.epg.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !epgURL.isEmpty, let url = URL(string: epgURL) else {
+            epg = [:]
+            epgError = nil
+            return
+        }
+        epgLoading = true
+        epgError = nil
+        do {
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 25
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                epgError = "节目单返回 HTTP \(http.statusCode)"
+                epgLoading = false
+                return
+            }
+            let text = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+            epg = EpgParser.parse(xmltv: text)
+            if epg.isEmpty { epgError = "节目单为空或格式不支持（需要 XMLTV）" }
+        } catch {
+            epgError = "节目单加载失败：\(CmsClient.friendly(error))"
+        }
+        epgLoading = false
     }
 
     func loadLive(_ live: TVBoxLive) async {
         activeLiveName = live.name
         liveState = .loading
         liveChannels = []
+        epg = [:]
+        epgError = nil
+        Task { await loadEpg(for: live) }
         guard let url = URL(string: live.url.trimmingCharacters(in: .whitespacesAndNewlines)) else {
             liveState = .failed("直播源地址无效：\(live.url)")
             return
