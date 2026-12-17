@@ -178,33 +178,41 @@ struct DetailView: View {
 
     private var episodeSectionContent: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("选集（\(episodes.count)）").font(.headline)
-                Spacer()
-                Button(episodeOrder == .ascending ? "倒序" : "正序") {
-                    episodeOrder = episodeOrder == .ascending ? .descending : .ascending
-                }
-                .font(.caption)
-                Button(simplifiedNames ? "完整集名" : "精简集名") {
-                    simplifiedNames.toggle()
-                }
-                .font(.caption)
-            }
-            HStack(spacing: 6) {
-                TextField("跳转到第 N 集", text: $jumpTarget)
-                    .keyboardType(.numberPad)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(maxWidth: 140)
-                Button("跳转") { jumpToEpisode() }
-                    .font(.caption)
-                if let e = jumpError {
-                    Text(e).font(.caption2).foregroundStyle(.orange)
-                }
-            }
+            episodeHeaderRow
+            episodeJumpRow
             if modPrefs.episodeListMode == "list" {
                 episodeList
             } else {
                 episodeGrid
+            }
+        }
+    }
+
+    private var episodeHeaderRow: some View {
+        HStack {
+            Text("选集（\(episodes.count)）").font(.headline)
+            Spacer()
+            Button(episodeOrder == .ascending ? "倒序" : "正序") {
+                episodeOrder = episodeOrder == .ascending ? .descending : .ascending
+            }
+            .font(.caption)
+            Button(simplifiedNames ? "完整集名" : "精简集名") {
+                simplifiedNames.toggle()
+            }
+            .font(.caption)
+        }
+    }
+
+    private var episodeJumpRow: some View {
+        HStack(spacing: 6) {
+            TextField("跳转到第 N 集", text: $jumpTarget)
+                .keyboardType(.numberPad)
+                .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 140)
+            Button("跳转") { jumpToEpisode() }
+                .font(.caption)
+            if let e = jumpError {
+                Text(e).font(.caption2).foregroundStyle(.orange)
             }
         }
     }
