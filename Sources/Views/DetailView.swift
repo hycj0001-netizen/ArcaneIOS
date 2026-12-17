@@ -50,17 +50,15 @@ struct DetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            ScrollViewContent(
-                video: v, metaText: metaText, loading: loading, errorText: errorText,
-                introExpanded: $introExpanded, playFrom: v.playFrom, sourceIndex: $sourceIndex,
-                currentLineName: currentLineName, episodes: episodes, orderedEpisodes: orderedEpisodes,
-                episodeOrder: $episodeOrder, simplifiedNames: $simplifiedNames, jumpTarget: $jumpTarget,
-                jumpError: jumpError, listMode: modPrefs.episodeListMode == "list",
-                allVideos: appState.videos, siteKey: site.key, activeSiteKey: appState.activeSiteKey,
-                site: site, onJump: { jumpToEpisode() }, onPlay: { ep in play(ep) }
-            )
-        }
+        ScrollViewContent(
+            video: v, metaText: metaText, loading: loading, errorText: errorText,
+            introExpanded: $introExpanded, playFrom: v.playFrom, sourceIndex: $sourceIndex,
+            currentLineName: currentLineName, episodes: episodes, orderedEpisodes: orderedEpisodes,
+            episodeOrder: $episodeOrder, simplifiedNames: $simplifiedNames, jumpTarget: $jumpTarget,
+            jumpError: jumpError, listMode: modPrefs.episodeListMode == "list",
+            allVideos: appState.videos, siteKey: site.key, activeSiteKey: appState.activeSiteKey,
+            site: site, onJump: { jumpToEpisode() }, onPlay: { ep in play(ep) }
+        )
         .navigationTitle(v.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -177,8 +175,9 @@ private struct ScrollViewContent: View {
     let onPlay: (CmsEpisode) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            DetailHeaderView(video: video, metaText: metaText)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                DetailHeaderView(video: video, metaText: metaText)
             if loading {
                 HStack(spacing: 8) {
                     ProgressView()
@@ -202,8 +201,9 @@ private struct ScrollViewContent: View {
                 onPlay: onPlay
             )
             DetailRecommendationsView(videos: allVideos, currentId: video.id, siteKey: siteKey, activeSiteKey: activeSiteKey, site: site)
+            }
+            .padding()
         }
-        .padding()
     }
 }
 
