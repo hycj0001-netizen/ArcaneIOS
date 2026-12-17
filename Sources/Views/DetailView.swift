@@ -54,15 +54,8 @@ struct DetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 header
-                if loading {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text("正在获取播放地址…").font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-                if let e = errorText {
-                    Text(e).font(.caption).foregroundStyle(.orange)
-                }
+                loadingRow
+                errorRow
                 introSection
                 sourceSection
                 episodeSection
@@ -90,6 +83,23 @@ struct DetailView: View {
         }
         .onChange(of: sourceIndex) { _, newValue in
             rememberLine(index: newValue)
+        }
+    }
+
+    @ViewBuilder
+    private var loadingRow: some View {
+        if loading {
+            HStack(spacing: 8) {
+                ProgressView()
+                Text("正在获取播放地址…").font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var errorRow: some View {
+        if let e = errorText {
+            Text(e).font(.caption).foregroundStyle(.orange)
         }
     }
 
