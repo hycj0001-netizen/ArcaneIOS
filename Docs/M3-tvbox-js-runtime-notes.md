@@ -43,6 +43,16 @@ Android 侧只加了 loopback 弹幕 URI → 播放头这一处适配（即 `and
 - `project.yml`：以 folder reference（`type: folder`、`buildPhase: resources`）把 `nodejs-project` 整体打进 App bundle。
 - 用本机 Node 26.13 加载 `main.js`：正常进入 mac-host.js 的参数校验（输出 `[host] 缺少参数：node host.js <packageDir>`），证明还原后的脚本链可加载。
 
+## nodejs-mobile iOS 二进制集成（已写进工程）
+
+- 官方 release **v18.20.4** 的 `nodejs-mobile-v18.20.4-ios.zip`（49.1 MB）内含 `NodeMobile.xcframework`：
+  - `ios-arm64`（device，52.4 MB 动态库）与 `ios-arm64_x86_64-simulator`；`NodeMobile.h` 仅导出 `int node_start(int argc, char *argv[])`；Mach-O filetype=6（dylib，需 Embed & Sign）。
+  - 下载与解压由 CI 的 `Fetch NodeMobile.xcframework` 步骤完成（`curl` + `unzip 'NodeMobile.xcframework/*' -d Vendor`）；本地放 `Vendor/nodejs-mobile-v18.20.4-ios.zip` 也可，`Vendor/` 已进 .gitignore。
+- `Sources/Node/NodeRunner.{h,mm}`：按官方样例实现的 ObjC++ 桥（连续内存 argv → `node_start`），通过 bridging header `Sources/Node/ArcaneIOS-Bridging-Header.h` 暴露给 Swift。
+- `project.yml`：`dependencies: framework: Vendor/NodeMobile.xcframework (embed + codeSign)`、`SWIFT_OBJC_BRIDGING_HEADER`、`ENABLE_BITCODE: NO`。
+- `Sources/Services/NodeHost.swift`：把 bundle 内 `nodejs-project` 复制到可写的 `Application Support/nodejs-project`，设置 `CATPAW_JS_CACHE_DIR`（Caches/js_cache），在名为 `arcane-node`、栈 4 MB 的后台线程调用 `NodeRunner.startEngine(withArguments: [node, main.js, engineDir])`；引擎包不存在（`engine/index.js` 缺失）时给出明确状态而不是空转；全程只启动一次。
+- 注意：Node 18（nodejs-mobile v18.20.4）与原包 Android 的 Node 22.20.0 存在版本差；若 mac-host.js 用到 22 才有的 API，需要换用社区维护的 NodeMobile v22 xcframework（第三个搜索结果显示已有 v22.23.2 的产物）或降级脚本特性，等 CI 首次实测。
+
 ## 对 iOS 的结论
 
 1. 这套宿主依赖 Node 22 的真实模块与 `worker_threads`，**JavaScriptCore 走不通**，必须嵌入真正的 Node 运行时。
@@ -56,8 +66,9 @@ Android 侧只加了 loopback 弹幕 URI → 播放头这一处适配（即 `and
 ## 后续动作（M3 开工时）
 
 - [x] 从 payload.json 还原 `Resources/nodejs-project/`（已做，见上）
-- [ ] 选定 nodejs-mobile 版本（官方 iOS 为 NodeMobile.framework，社区有 v18.20.4 的 xcframework）并写启动封装 `NodeHost.swift`（传 argv=[node, main.js, packageDir]）
-- [ ] Swift 端实现 /msg 本地服务（接收 catpawPort、toast、getPlayInfo 等）与引擎包（index.js/index.config.js）的获取/放置到可写目录
+- [x] 选定 nodejs-mobile 版本（官方 v18.20.4，xcframework）并写启动封装 `NodeHost.swift` / `NodeRunner.{h,mm}`（argv=[node, main.js, packageDir]）
+- [ ] Swift 端实现 /msg 本地服务（接收 catpawPort、toast、getPlayInfo 等）与引擎包（index.js/index.config.js）的获取/放置到可写目录（`engine/` 目录已预留）
+- [ ] 在 macOS CI 首次实测 NodeMobile 链接/嵌入与启动日志（Node 18 跑 mac-host.js 的兼容性）
 - [ ] 实现 `tvbox_js/host.js` 的最小 HTTP 契约客户端 `JsSpiderClient.swift`
 - [ ] Site `type=3` / `api=csp_xxx` 路由到 JsSpiderClient；保留 CMS 源路径
 - [ ] 本地回环端口白名单与 token 校验（防止其它 App 访问本地服务）

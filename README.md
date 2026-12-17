@@ -26,7 +26,8 @@ APK 无法机械转成 IPA，因此这里逐模块用 iOS 原生实现等价功�
 - [x] iOS 16 兼容性修正：`.topBarTrailing` 改为 `.navigationBarTrailing`，移除 iOS 16 不确定的 Section footer 写法
 - [ ] M1 余项：自定义播放控制层（进度拖动、字幕切换）、画中画按钮、AirPlay 投屏
 - [ ] M2 解码增强：KSPlayer / VLCKit / libmpv xcframework（MKV/FLV/AVI/TS 等封装）
-- [ ] M3 JS/PY 源运行时（csp_ 爬虫、drpy/js/py）、弹幕、多仓、直播 JSON 源
+- [x] M3 预备：还原原包 Node 宿主脚本到 `Resources/nodejs-project/`（sha256 校验 12/12）、集成 nodejs-mobile v18.20.4 xcframework（NodeRunner ObjC++ 桥 + NodeHost 启动封装）、M3 调研文档
+- [ ] M3 余项：/msg 本地服务与引擎包安装、TVBox JS 爬虫宿主（`tvbox_js/host.js`）接入、Python 运行时、弹幕、多仓、直播 JSON 源
 - [ ] M4 对齐 beta107 mod 行为（MPV 进度同步、长按删除、网盘封面、TMDB）
 - [ ] M5 真机回归：与 APK 逐页对照
 
@@ -63,6 +64,11 @@ open ArcaneIOS.xcodeproj
 - `Sources/Services/CmsClient.swift` 采集接口网络客户端
 - `Sources/Services/CmsParser.swift` 纯解析逻辑 + XML 采集解析器（可独立单测）
 - `Sources/Views/` 首页、搜索、详情、播放、我的、组件
+- `Sources/Node/NodeRunner.{h,mm}` nodejs-mobile 启动桥（`node_start`，连续内存 argv）
+- `Sources/Services/NodeHost.swift` Node 宿主封装（可写目录、环境变量、启动线程）
+- `Resources/nodejs-project/` 从 APK 还原的 Node 宿主脚本（folder reference 原样进 bundle）
+- `Docs/M3-tvbox-js-runtime-notes.md` Node 宿主调研与集成记录
+- `Scripts/prepare_node_payload.py` 从 APK 还原 `Resources/nodejs-project/`
 - `Tests/parser_smoke/main.swift` 纯逻辑冒烟测试
 - `Tests/run_parser_smoke.ps1` Windows 上编译运行测试
 - `Resources/Assets.xcassets` 图标与主题色

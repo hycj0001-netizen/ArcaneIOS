@@ -6,6 +6,8 @@ DerivedData/
 build/
 *.xcarchive
 *.ipa
+# Third-party binaries fetched by CI / scripts (nodejs-mobile v18.20.4 iOS, 49 MB zip)
+Vendor/
 # macOS
 .DS_Store
 # Generated plist (XcodeGen writes it from project.yml)

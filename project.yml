@@ -56,6 +56,12 @@ targets:
         DEVELOPMENT_TEAM: ""
         MARKETING_VERSION: "1.0.60"
         CURRENT_PROJECT_VERSION: "107"
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Node/ArcaneIOS-Bridging-Header.h
+        ENABLE_BITCODE: NO
+    dependencies:
+      - framework: Vendor/NodeMobile.xcframework
+        embed: true
+        codeSign: true
 schemes:
   ArcaneIOS:
     build:
