@@ -46,6 +46,23 @@ jobs:
             Tests/parser_smoke/main.swift
           "$RUNNER_TEMP/parser_smoke"
 
+      - name: Run CMS client integration tests
+        run: |
+          set -euo pipefail
+          python3 Tests/mock_cms_server.py 18765 &
+          MOCK_PID=$!
+          trap "kill $MOCK_PID 2>/dev/null || true" EXIT
+          sleep 0.8
+          swiftc -swift-version 5 -O -o "$RUNNER_TEMP/cms_smoke" \
+            Sources/Models/CmsModels.swift \
+            Sources/Models/TVBoxModels.swift \
+            Sources/Models/LiveModels.swift \
+            Sources/Services/CmsParser.swift \
+            Sources/Services/CmsClient.swift \
+            Sources/Services/SubscriptionLoader.swift \
+            Tests/cms_client_smoke/main.swift
+          "$RUNNER_TEMP/cms_smoke" http://127.0.0.1:18765
+
       - name: Archive (unsigned)
         run: |
           set -o pipefail

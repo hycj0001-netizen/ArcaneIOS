@@ -11,7 +11,7 @@ APK 无法机械转成 IPA，因此这里逐模块用 iOS 原生实现等价功�
 - [x] M1 订阅配置解析：TVBox / FongMi JSON（sites / lives / parses / flags / spider / wallpaper / notice）与 base64 包装
 - [x] M1 站点模型对齐 FongMi `Site` 字段：key、name、api、type、ext、jar、playUrl、searchable、quickSearch、hide、indexs、style
 - [x] M1 HTTP 采集客户端：`ac=list` 分类、`ac=videolist` 列表/搜索/详情（`ids=`），JSON 与 XML 两种响应
-- [x] M1 首页：站点横条 + 分类横条 + 视频网格 + 分页「加载更多」
+- [x] M1 首页：「最新」+ 分类横条 + 站点横条 + 视频网格 + 分页「加载更多」+ 下拉刷新（只支持按分类查询的源自动退回第一分类）
 - [x] M1 搜索：多站聚合并发搜索（最多 8 个可搜索 CMS 站点）
 - [x] M1 详情页：海报/元数据/简介/多播放源切换/选集网格
 - [x] M1 播放：AVPlayer（HLS / MP4）+ 失败提示 + 后台音频；明文 HTTP 已在 ATS 放行
@@ -20,7 +20,9 @@ APK 无法机械转成 IPA，因此这里逐模块用 iOS 原生实现等价功�
 - [x] 收藏：详情页星标，我的收藏列表（持久化、左滑删除、回到详情）
 - [x] 站点管理：每个站点的开关（至少保留 1 个），显示「采集 / 爬虫」类型标签，关闭当前站点时自动切到下一个
 - [x] 直播：M3U（#EXTINF / group-title / tvg-logo）与 TXT（`分组,#genre#`、多源取第一个、去重）解析；直播源横条、按分组展示频道、点击用 AVPlayer 播放
-- [x] 冒烟测试：`Tests/parser_smoke`（40 项断言：配置解析、base64、play_url 解析、HTML 清理、XML 解析、URL 拼参、直播 TXT/M3U），Windows 上已用 Swift 6.4.4 工具链实际编译运行通过
+- [x] 冒烟测试：`Tests/parser_smoke`（42 项断言：配置解析、base64、header、play_url 解析、HTML 清理、XML 解析、URL 拼参、直播 TXT/M3U），Windows 上已用 Swift 6.4.4 工具链实际编译运行通过
+- [x] 端到端集成测试：`Tests/cms_client_smoke` + `Tests/mock_cms_server.py`（15 项断言：对本机模拟采集服务的 JSON/XML 分类、分页列表、搜索、详情与 HTTP 404/500 错误映射，真实走 URLSession），Windows 上已实际编译运行通过，并纳入 CI
+- [x] 调研文档：`Docs/M3-tvbox-js-runtime-notes.md`（APK 内 Node payload 结构、mac-host.js 依赖的 Node 能力、iOS 侧 M3 走 nodejs-mobile 的结论）
 - [x] iOS 16 兼容性修正：`.topBarTrailing` 改为 `.navigationBarTrailing`，移除 iOS 16 不确定的 Section footer 写法
 - [ ] M1 余项：自定义播放控制层（进度拖动、字幕切换）、画中画按钮、AirPlay 投屏
 - [ ] M2 解码增强：KSPlayer / VLCKit / libmpv xcframework（MKV/FLV/AVI/TS 等封装）
