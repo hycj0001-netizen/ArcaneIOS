@@ -102,7 +102,9 @@ extension VLCPlayerController: VLCMediaPlayerDelegate {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             self.time = Double(self.player.time.intValue) / 1000.0
-            self.duration = Double(self.player.media.length.intValue) / 1000.0
+            if let media = self.player.media {
+                self.duration = Double(media.length.intValue) / 1000.0
+            }
         }
     }
 }
