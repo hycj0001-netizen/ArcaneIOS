@@ -163,18 +163,21 @@ struct DetailView: View {
 
     // MARK: - 选集
 
+    @ViewBuilder
     private var episodeSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if episodes.isEmpty {
-                if detail != nil || video.episodes.isEmpty {
-                    if errorText == nil && !loading {
-                        Text("该影片没有可播放的剧集列表")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                return
+        if episodes.isEmpty {
+            if (detail != nil || video.episodes.isEmpty) && errorText == nil && !loading {
+                Text("该影片没有可播放的剧集列表")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
+        } else {
+            episodeSectionContent
+        }
+    }
+
+    private var episodeSectionContent: some View {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("选集（\(episodes.count)）").font(.headline)
                 Spacer()

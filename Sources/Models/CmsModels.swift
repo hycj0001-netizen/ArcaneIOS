@@ -6,9 +6,10 @@ struct CmsCategory: Identifiable, Hashable, Codable {
     let parentId: String
 }
 
-struct CmsEpisode: Hashable, Codable {
+struct CmsEpisode: Hashable, Codable, Identifiable {
     let name: String
     let url: String
+    var id: String { url + "|" + name }
 }
 
 struct CmsVideo: Identifiable, Hashable, Codable {
