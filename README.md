@@ -17,10 +17,14 @@ APK 无法机械转成 IPA，因此这里逐模块用 iOS 原生实现等价功�
 - [x] M1 播放：AVPlayer（HLS / MP4）+ 失败提示 + 后台音频；明文 HTTP 已在 ATS 放行
 - [x] M1 播放增强：倍速菜单（0.75x~2x）、每 2 秒记住进度并按播放地址续播（片尾自动从头）
 - [x] M1 观看历史：最近 100 条，持久化到 UserDefaults，支持左滑删除与直接续播
-- [x] 冒烟测试：`Tests/parser_smoke`（31 项断言：配置解析、base64、play_url 解析、HTML 清理、XML 解析、URL 拼参），Windows 上已用 Swift 6.4.4 工具链实际编译运行通过
-- [ ] M1 余项：自定义播放控制层（进度拖动/字幕切换）、画中画按钮、AirPlay 投屏
+- [x] 收藏：详情页星标，我的收藏列表（持久化、左滑删除、回到详情）
+- [x] 站点管理：每个站点的开关（至少保留 1 个），显示「采集 / 爬虫」类型标签，关闭当前站点时自动切到下一个
+- [x] 直播：M3U（#EXTINF / group-title / tvg-logo）与 TXT（`分组,#genre#`、多源取第一个、去重）解析；直播源横条、按分组展示频道、点击用 AVPlayer 播放
+- [x] 冒烟测试：`Tests/parser_smoke`（40 项断言：配置解析、base64、play_url 解析、HTML 清理、XML 解析、URL 拼参、直播 TXT/M3U），Windows 上已用 Swift 6.4.4 工具链实际编译运行通过
+- [x] iOS 16 兼容性修正：`.topBarTrailing` 改为 `.navigationBarTrailing`，移除 iOS 16 不确定的 Section footer 写法
+- [ ] M1 余项：自定义播放控制层（进度拖动、字幕切换）、画中画按钮、AirPlay 投屏
 - [ ] M2 解码增强：KSPlayer / VLCKit / libmpv xcframework（MKV/FLV/AVI/TS 等封装）
-- [ ] M3 JS/PY 源运行时（csp_ 爬虫、drpy/js/py）、直播播放、弹幕、多仓
+- [ ] M3 JS/PY 源运行时（csp_ 爬虫、drpy/js/py）、弹幕、多仓、直播 JSON 源
 - [ ] M4 对齐 beta107 mod 行为（MPV 进度同步、长按删除、网盘封面、TMDB）
 - [ ] M5 真机回归：与 APK 逐页对照
 
