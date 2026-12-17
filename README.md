@@ -1,4 +1,4 @@
-# ArcaneIOS — Arcane mod 1.0.60beta107 的 iOS 重写版
+﻿# ArcaneIOS — Arcane mod 1.0.60beta107 的 iOS 重写版
 
 用 SwiftUI 复刻 `Arcane mod 1.0.60beta107`（原包 `com.arcane.android.betamod2`）的界面与功能。
 Android 原包是 Jetpack Compose + Media3/MPV + Node + Chaquopy Python 的 FongMi 系原生应用，
@@ -25,7 +25,7 @@ APK 无法机械转成 IPA，因此这里逐模块用 iOS 原生实现等价功�
 - [x] 调研文档：`Docs/M3-tvbox-js-runtime-notes.md`（APK 内 Node payload 结构、mac-host.js 依赖的 Node 能力、iOS 侧 M3 走 nodejs-mobile 的结论）
 - [x] iOS 16 兼容性修正：`.topBarTrailing` 改为 `.navigationBarTrailing`，移除 iOS 16 不确定的 Section footer 写法
 - [x] M1 播放控制层：改用 `AVPlayerViewController` 原生控制（进度条拖动、字幕/音轨、AirPlay、全屏、画中画），叠加自定义底部选集条与倍速菜单；详情页按所选播放源传入剧集；播放页切集自动记入历史
-- [ ] M2 解码增强：KSPlayer / VLCKit / libmpv xcframework（MKV/FLV/AVI/TS 等封装）
+- [x] M2 解码增强：接入 MobileVLCKit 3.7.5（libvlc，LGPL）作为万能解码后备内核——`VLCPlayerController`/`VLCPlayerView`/`PlaybackEngine`（auto 按后缀选择：m3u8/mp4/mov 走 AVPlayer，其余走 VLC），我的页可切默认内核；Podfile + CI `pod install` + 关闭脚本沙箱（修复 CocoaPods embed rsync 被拒）；M2 构建产出 32.5 MB IPA（含 VLC）
 - [x] M3 预备：还原原包 Node 宿主脚本到 `Resources/nodejs-project/`（sha256 校验 12/12）、集成 nodejs-mobile v18.20.4 xcframework（NodeRunner ObjC++ 桥 + NodeHost 启动封装）、M3 调研文档
 - [x] M3 桥接：`JSBridge`（对 `tvbox_js/host.js` 的 `/rpc` 契约：init/homeVideo/homeVod/categoryContent/detailContent/searchContent/playerContent，token 鉴权、HTTP 500 `{error}` 透传）+ `JSMessageServer`（Network.framework 本地 `/msg` 服务，接收 `catpawPort`/`catpawJsPort` 上报并 attach 到 JSBridge，经 `CATPAW_DART_MSG_PORT` 注入 Node）；9 项真实 HTTP 冒烟断言通过并纳入 CI
 - [ ] M3 余项：把 csp_ 源路由进 JSBridge（需 Node 运行时实测）、引擎包（index.js/index.config.js）安装流程、Python 运行时、弹幕、多仓、直播 JSON 源
