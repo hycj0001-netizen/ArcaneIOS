@@ -17,11 +17,15 @@ enum CmsClient {
         return comps.url
     }
 
-    private static func request(_ url: URL) async throws -> Data {
+    private static func request(_ url: URL, headers: [String: String] = [:]) async throws -> Data {
         var req = URLRequest(url: url)
         req.timeoutInterval = 20
         req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         req.setValue("application/json, text/plain, */*", forHTTPHeaderField: "Accept")
+        // 站点级自定义请求头覆盖默认值（如 Referer / Cookie / 专用 UA）
+        for (key, value) in headers {
+            req.setValue(value, forHTTPHeaderField: key)
+        }
         let (data, resp) = try await URLSession.shared.data(for: req)
         if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             throw CmsError.http(http.statusCode)
@@ -34,7 +38,7 @@ enum CmsClient {
 
     static func categories(site: TVBoxSite) async throws -> [CmsCategory] {
         guard let url = endpoint(site.api, params: ["ac": "list"]) else { throw CmsError.badEndpoint }
-        let data = try await request(url)
+        let data = try await request(url, headers: site.headers)
         if CmsParser.looksLikeXML(data) {
             let p = CmsXMLParser(siteKey: site.key)
             try p.parse(data)
@@ -65,7 +69,7 @@ enum CmsClient {
             params.removeValue(forKey: "pg")
         }
         guard let url = endpoint(site.api, params: params) else { throw CmsError.badEndpoint }
-        let data = try await request(url)
+        let data = try await request(url, headers: site.headers)
         if CmsParser.looksLikeXML(data) {
             let p = CmsXMLParser(siteKey: site.key)
             try p.parse(data)
@@ -93,7 +97,7 @@ enum CmsClient {
 
     static func detail(site: TVBoxSite, id: String) async throws -> CmsVideo {
         guard let url = endpoint(site.api, params: ["ac": "videolist", "ids": id]) else { throw CmsError.badEndpoint }
-        let data = try await request(url)
+        let data = try await request(url, headers: site.headers)
         if CmsParser.looksLikeXML(data) {
             let p = CmsXMLParser(siteKey: site.key)
             try p.parse(data)

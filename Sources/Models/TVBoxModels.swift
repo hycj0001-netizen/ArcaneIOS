@@ -16,6 +16,8 @@ struct TVBoxSite: Identifiable, Hashable {
     let isIndex: Bool
     let styleType: String
     let styleRatio: Double
+    /// 对应 FongMi `Site.header`：站点级自定义请求头（如 User-Agent、Referer、Cookie）。
+    let headers: [String: String]
 
     var id: String { key }
 
@@ -103,6 +105,13 @@ enum TVBoxConfigParser {
                 if key.isEmpty || seen.contains(key) { continue }
                 seen.insert(key)
                 let style = d["style"] as? [String: Any] ?? [:]
+                var headers: [String: String] = [:]
+                if let h = d["header"] as? [String: Any] {
+                    for (hk, hv) in h {
+                        let s = str(hv)
+                        if !s.isEmpty { headers[hk] = s }
+                    }
+                }
                 let site = TVBoxSite(
                     key: key,
                     name: name.isEmpty ? key : name,
@@ -117,7 +126,8 @@ enum TVBoxConfigParser {
                     hide: flag(d["hide"], def: 0) == 1,
                     isIndex: flag(d["indexs"], def: 0) == 1,
                     styleType: str(style["type"]),
-                    styleRatio: dbl(style["ratio"], def: 1.0)
+                    styleRatio: dbl(style["ratio"], def: 1.0),
+                    headers: headers
                 )
                 cfg.sites.append(site)
             }

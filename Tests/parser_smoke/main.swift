@@ -16,7 +16,7 @@ func check(_ cond: Bool, _ name: String) {
 
 // 1. TVBox / FongMi 配置 JSON 解析
 let json = """
-{"spider":"https://x/spider.jar","sites":[{"key":"csp_demo","name":"爬虫源","type":3,"api":"csp_demo","searchable":1},{"key":"cms1","name":"采集源","type":0,"api":"https://example.com/api.php/provide/vod","searchable":1,"hide":0,"style":{"type":"rect","ratio":1.33}},{"key":"hidden","name":"隐藏","type":1,"api":"http://a/b","hide":1},{"key":"objext","name":"扩展","type":0,"api":"http://a/c","ext":{"a":1}}],"lives":[{"name":"央视","url":"http://live.txt","group":"央视"}],"parses":[{"name":"解析","type":1,"url":"http://parse"}],"flags":["qq","youku"]}
+{"spider":"https://x/spider.jar","sites":[{"key":"csp_demo","name":"爬虫源","type":3,"api":"csp_demo","searchable":1},{"key":"cms1","name":"采集源","type":0,"api":"https://example.com/api.php/provide/vod","searchable":1,"hide":0,"style":{"type":"rect","ratio":1.33},"header":{"User-Agent":"CustomUA/1.0","Referer":"https://ref.example/"}},{"key":"hidden","name":"隐藏","type":1,"api":"http://a/b","hide":1},{"key":"objext","name":"扩展","type":0,"api":"http://a/c","ext":{"a":1}}],"lives":[{"name":"央视","url":"http://live.txt","group":"央视"}],"parses":[{"name":"解析","type":1,"url":"http://parse"}],"flags":["qq","youku"]}
 """
 do {
     let cfg = try TVBoxConfigParser.parse(text: json)
@@ -26,6 +26,8 @@ do {
     check(cfg.sites[1].styleRatio == 1.33 && cfg.sites[1].styleType == "rect", "style 解析")
     check(cfg.sites[2].hide, "hide=1 字段")
     check(cfg.sites[3].ext.contains("\"a\":1"), "对象型 ext 序列化为 JSON 字符串")
+    check(cfg.sites[1].headers["User-Agent"] == "CustomUA/1.0" && cfg.sites[1].headers["Referer"] == "https://ref.example/", "站点 header 解析")
+    check(cfg.sites[0].headers.isEmpty, "无 header 站点为空字典")
     check(cfg.lives.count == 1 && cfg.lives[0].group == "央视", "lives 解析")
     check(cfg.parses.count == 1 && cfg.parses[0].type == 1, "parses 解析")
     check(cfg.flags == ["qq", "youku"], "flags 解析")

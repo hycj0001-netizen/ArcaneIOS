@@ -204,5 +204,8 @@ struct HomeView: View {
                 .padding(.vertical, 16)
             }
         }
+        .refreshable {
+            await appState.reloadCurrentSite()
+        }
     }
 }

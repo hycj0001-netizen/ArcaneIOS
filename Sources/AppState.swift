@@ -242,6 +242,15 @@ final class AppState: ObservableObject {
         Task { await loadConfig(sub) }
     }
 
+    /// 下拉刷新：重新加载当前站点（分类 + 第一页）。
+    func reloadCurrentSite() async {
+        if let site = activeSite {
+            await selectSite(site)
+        } else if let sub = activeSubscription {
+            await loadConfig(sub)
+        }
+    }
+
     private func resetContent() {
         categories = []
         videos = []
