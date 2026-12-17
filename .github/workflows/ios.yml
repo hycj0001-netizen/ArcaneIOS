@@ -71,6 +71,8 @@ jobs:
             Sources/Models/SearchModels.swift \
             Sources/Models/EpisodeModels.swift \
             Sources/Models/LineFollowModels.swift \
+            Sources/Models/WatchStats.swift \
+            Sources/Models/BackupModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

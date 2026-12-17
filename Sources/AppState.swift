@@ -8,20 +8,6 @@ enum LoadState: Equatable {
     case failed(String)
 }
 
-/// 对应 APK 的订阅配置（FongMi / TVBox 风格 JSON）。
-struct Subscription: Codable, Identifiable, Equatable {
-    var id = UUID()
-    var name: String
-    var url: String
-}
-
-/// 观看历史（M1：内存 + UserDefaults JSON 持久化）。
-struct WatchHistoryItem: Codable, Identifiable, Hashable {
-    let video: CmsVideo
-    let episode: CmsEpisode
-    let watchedAt: Date
-    var id: String { episode.url }
-}
 
 @MainActor
 final class AppState: ObservableObject {
@@ -549,5 +535,39 @@ final class AppState: ObservableObject {
     func setSearchGridMode(_ grid: Bool) {
         searchGridMode = grid
         UserDefaults.standard.set(grid, forKey: searchGridKey)
+    }
+
+    // MARK: - 备份与恢复
+
+    func makeBackup() -> ArcaneBackup {
+        ArcaneBackup(
+            subscriptions: subscriptions,
+            history: history,
+            favorites: favorites,
+            disabledSiteKeys: Array(disabledSiteKeys),
+            pinnedSearchSites: Array(pinnedSearchSiteKeys),
+            searchHistory: searchHistory
+        )
+    }
+
+    func restore(_ backup: ArcaneBackup) {
+        subscriptions = backup.subscriptions
+        history = backup.history
+        favorites = backup.favorites
+        disabledSiteKeys = Set(backup.disabledSiteKeys)
+        pinnedSearchSiteKeys = Set(backup.pinnedSearchSites)
+        searchHistory = backup.searchHistory
+        save()
+        if let data = try? JSONEncoder().encode(history) { UserDefaults.standard.set(data, forKey: historyKey) }
+        if let data = try? JSONEncoder().encode(favorites) { UserDefaults.standard.set(data, forKey: favoritesKey) }
+        if let data = try? JSONEncoder().encode(Array(disabledSiteKeys)) { UserDefaults.standard.set(data, forKey: disabledSitesKey) }
+        UserDefaults.standard.set(Array(pinnedSearchSiteKeys), forKey: pinnedSearchSitesKey)
+        SearchHistoryStore.save(searchHistory)
+        activeSubscriptionID = subscriptions.first?.id
+        config = nil
+        resetContent()
+        resetSearch()
+        resetLive()
+        if let sub = activeSubscription { Task { await loadConfig(sub) } }
     }
 }

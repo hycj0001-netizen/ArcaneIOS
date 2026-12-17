@@ -47,6 +47,11 @@ struct MineView: View {
                         LabeledContent("观看历史", value: "\(appState.history.count)")
                     }
                     NavigationLink {
+                        WatchStatsView()
+                    } label: {
+                        LabeledContent("观看活动", value: "最近7天 \(WatchStats.compute(from: appState.history).weekCount) 条")
+                    }
+                    NavigationLink {
                         FavoritesView()
                     } label: {
                         LabeledContent("我的收藏", value: "\(appState.favorites.count)")
@@ -68,6 +73,11 @@ struct MineView: View {
                         ModSettingsView()
                     } label: {
                         LabeledContent("界面与功能", value: "mod 偏好")
+                    }
+                    NavigationLink {
+                        BackupView()
+                    } label: {
+                        LabeledContent("备份与恢复", value: "JSON")
                     }
                 }
 

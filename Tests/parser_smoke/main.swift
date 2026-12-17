@@ -178,5 +178,44 @@ check(LineBadge.badge(for: "4K HDR") == "4K", "4K 线路徽章")
 check(LineBadge.badge(for: "m3u8") == "HLS", "m3u8 徽章")
 check(LineBadge.badge(for: "普通线路") == nil, "普通线路无徽章")
 
+// 15. 观看统计（WatchStats）
+let cal = Calendar(identifier: .gregorian)
+let now = Date(timeIntervalSince1970: 1_800_000_000)
+func mkHistory(_ name: String, _ typeName: String, daysAgo: Int, eps: Int = 1) -> WatchHistoryItem {
+    let d = cal.date(byAdding: .day, value: -daysAgo, to: now) ?? now
+    let episodes = (0..<eps).map { CmsEpisode(name: "第\($0 + 1)集", url: "u\($0)") }
+    let v = CmsVideo(id: name, name: name, pic: "", remark: "", year: "", typeName: typeName, area: "", lang: "", actor: "", director: "", content: "", playFrom: [], episodes: [episodes], siteKey: "s")
+    return WatchHistoryItem(video: v, episode: episodes.first ?? CmsEpisode(name: "正片", url: "u"), watchedAt: d)
+}
+let hist = [
+    mkHistory("片A", "电影", daysAgo: 0),
+    mkHistory("片A", "电影", daysAgo: 0),
+    mkHistory("片B", "连续剧", daysAgo: 2, eps: 3),
+    mkHistory("片C", "动作", daysAgo: 10),
+]
+let st = WatchStats.compute(from: hist, now: now, calendar: cal)
+check(st.totalCount == 4, "统计总数")
+check(st.todayCount == 2, "今日观看")
+check(st.weekCount == 3, "最近 7 天观看")
+check(st.movieCount == 3 && st.seriesCount == 1, "电影/剧集划分")
+check(st.topShows.first?.name == "片A" && st.topShows.first?.count == 2, "刷剧 TOP3 首位")
+check(st.genreDistribution.first?.name == "电影", "类型分布首位")
+check(WatchStats.compute(from: [], now: now).totalCount == 0, "空历史统计为 0")
+let week = WatchStats.last7Days(from: hist, now: now, calendar: cal)
+check(week.count == 7 && week.last?.count == 2, "最近 7 天柱状数据")
+
+// 16. 备份导出/导入（ArcaneBackup）
+var backup = ArcaneBackup()
+backup.subscriptions = [Subscription(name: "测试", url: "http://example.com/sub.json")]
+backup.history = hist
+backup.favorites = [hist[0].video]
+if let json = backup.exportJSON(), let parsed = ArcaneBackup.importJSON(json) {
+    check(parsed.subscriptions.count == 1 && parsed.subscriptions[0].name == "测试", "备份订阅往返")
+    check(parsed.history.count == 4 && parsed.favorites.count == 1, "备份历史/收藏往返")
+} else {
+    check(false, "备份 JSON 往返失败")
+}
+check(ArcaneBackup.importJSON("not json") == nil, "非法备份 JSON 返回 nil")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)
