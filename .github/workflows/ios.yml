@@ -41,6 +41,7 @@ jobs:
             Sources/Models/TVBoxModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
+            Sources/Services/SubscriptionLoader.swift \
             Tests/parser_smoke/main.swift
           "$RUNNER_TEMP/parser_smoke"
 

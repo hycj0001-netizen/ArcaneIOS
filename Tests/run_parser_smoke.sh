@@ -8,5 +8,6 @@ swiftc -swift-version 5 -O -o "$OUT" \
   "$ROOT/Sources/Models/TVBoxModels.swift" \
   "$ROOT/Sources/Services/CmsParser.swift" \
   "$ROOT/Sources/Services/CmsClient.swift" \
+  "$ROOT/Sources/Services/SubscriptionLoader.swift" \
   "$ROOT/Tests/parser_smoke/main.swift"
 "$OUT"

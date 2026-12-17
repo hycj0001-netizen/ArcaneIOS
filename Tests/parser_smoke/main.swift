@@ -93,6 +93,8 @@ do {
     check(p.videos[0].playFrom == ["m3u8"] && p.videos[0].episodes[0].count == 2, "XML 线路与剧集")
     check(p.videos[0].episodes[0][1].url == "https://a/x2.m3u8", "XML 第2集地址")
     check(p.videos[0].content.contains("好看的影片"), "XML CDATA 简介")
+    let multi = CmsParser.stripHTML("<p>第一段<br>第二行</p><p>第二段 &amp; 结尾</p>")
+    check(multi == "第一段\n第二行\n第二段 & 结尾", "HTML 块级标签转换行并还原实体")
 } catch {
     failures += 1
     print("FAIL  XML 解析抛错: \(error)")

@@ -78,7 +78,7 @@ struct DetailView: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 82), spacing: 8)], spacing: 8) {
                         ForEach(Array(episodes.enumerated()), id: \.offset) { item in
                             NavigationLink {
-                                PlayerView(episode: item.element, title: v.name + " " + item.element.name)
+                                PlayerView(video: v, episode: item.element)
                             } label: {
                                 Text(item.element.name)
                                     .font(.footnote)

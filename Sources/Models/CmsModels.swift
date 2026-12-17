@@ -1,17 +1,17 @@
 import Foundation
 
-struct CmsCategory: Identifiable, Hashable {
+struct CmsCategory: Identifiable, Hashable, Codable {
     let id: String
     let name: String
     let parentId: String
 }
 
-struct CmsEpisode: Hashable {
+struct CmsEpisode: Hashable, Codable {
     let name: String
     let url: String
 }
 
-struct CmsVideo: Identifiable, Hashable {
+struct CmsVideo: Identifiable, Hashable, Codable {
     let id: String
     let name: String
     let pic: String

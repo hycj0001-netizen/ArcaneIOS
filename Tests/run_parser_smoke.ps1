@@ -1,9 +1,14 @@
 # Compile and run pure-parser smoke tests for ArcaneIOS on Windows.
-# Requires the Swift for Windows toolchain: winget install Swift.Toolchain
+# Requires: winget install Swift.Toolchain  (plus MSVC Build Tools + Windows SDK, installed with the toolchain dependencies)
 $ErrorActionPreference = 'Stop'
-$swiftBin = Get-ChildItem "$env:LOCALAPPDATA\Programs\Swift\Toolchains" -Recurse -Filter swiftc.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty DirectoryName
+$base = "$env:LOCALAPPDATA\Programs\Swift"
+$swiftBin = Get-ChildItem "$base\Toolchains" -Recurse -Filter swiftc.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty DirectoryName
 if (-not $swiftBin) { throw 'swiftc.exe not found. Install Swift.Toolchain first.' }
-$env:Path = "$swiftBin;" + $env:Path
+$platform = Get-ChildItem "$base\Platforms" -Directory | Select-Object -First 1
+$sdk = Get-ChildItem $platform.FullName -Recurse -Filter 'Windows.sdk' -Directory | Select-Object -First 1 -ExpandProperty FullName
+$runtime = Get-ChildItem "$base\Runtimes" -Directory | Select-Object -First 1
+$env:Path = "$swiftBin;$($runtime.FullName)\usr\bin;" + $env:Path
+$env:SDKROOT = $sdk
 
 $root = Split-Path -Parent $PSScriptRoot
 $outDir = Join-Path $env:TEMP 'arcaneios-parser-smoke'
@@ -14,10 +19,11 @@ $sources = @(
   (Join-Path $root 'Sources\Models\TVBoxModels.swift'),
   (Join-Path $root 'Sources\Services\CmsParser.swift'),
   (Join-Path $root 'Sources\Services\CmsClient.swift'),
+  (Join-Path $root 'Sources\Services\SubscriptionLoader.swift'),
   (Join-Path $root 'Tests\parser_smoke\main.swift')
 )
 $exe = Join-Path $outDir 'parser_smoke.exe'
-& swiftc -swift-version 5 -O -o $exe @sources
+& swiftc -sdk $sdk -swift-version 5 -O -o $exe @sources
 if ($LASTEXITCODE -ne 0) { throw "swiftc failed (exit $LASTEXITCODE)" }
 & $exe
 exit $LASTEXITCODE

@@ -15,8 +15,10 @@ APK 无法机械转成 IPA，因此这里逐模块用 iOS 原生实现等价功�
 - [x] M1 搜索：多站聚合并发搜索（最多 8 个可搜索 CMS 站点）
 - [x] M1 详情页：海报/元数据/简介/多播放源切换/选集网格
 - [x] M1 播放：AVPlayer（HLS / MP4）+ 失败提示 + 后台音频；明文 HTTP 已在 ATS 放行
-- [x] 冒烟测试：`Tests/parser_smoke`（配置解析、play_url 解析、XML 解析、URL 拼参），Windows 上可用 Swift 工具链运行
-- [ ] M1 余项：自定义播放控制层（进度拖动/倍速/字幕）、记住播放进度、画中画、投屏
+- [x] M1 播放增强：倍速菜单（0.75x~2x）、每 2 秒记住进度并按播放地址续播（片尾自动从头）
+- [x] M1 观看历史：最近 100 条，持久化到 UserDefaults，支持左滑删除与直接续播
+- [x] 冒烟测试：`Tests/parser_smoke`（31 项断言：配置解析、base64、play_url 解析、HTML 清理、XML 解析、URL 拼参），Windows 上已用 Swift 6.4.4 工具链实际编译运行通过
+- [ ] M1 余项：自定义播放控制层（进度拖动/字幕切换）、画中画按钮、AirPlay 投屏
 - [ ] M2 解码增强：KSPlayer / VLCKit / libmpv xcframework（MKV/FLV/AVI/TS 等封装）
 - [ ] M3 JS/PY 源运行时（csp_ 爬虫、drpy/js/py）、直播播放、弹幕、多仓
 - [ ] M4 对齐 beta107 mod 行为（MPV 进度同步、长按删除、网盘封面、TMDB）

@@ -181,11 +181,10 @@ enum TVBoxConfigParser {
     }
 
     private static func rawString(_ v: Any?) -> String {
-        if v == nil || v is NSNull { return "" }
         if let s = v as? String { return s }
         if let n = v as? NSNumber { return n.stringValue }
-        if JSONSerialization.isValidJSONObject(v),
-           let d = try? JSONSerialization.data(withJSONObject: v, options: [.sortedKeys]),
+        if let obj = v, JSONSerialization.isValidJSONObject(obj),
+           let d = try? JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys]),
            let s = String(data: d, encoding: .utf8) { return s }
         return ""
     }

@@ -40,6 +40,14 @@ struct MineView: View {
                     }
                 }
 
+                Section("播放") {
+                    NavigationLink {
+                        HistoryView()
+                    } label: {
+                        LabeledContent("观看历史", value: "\(appState.history.count)")
+                    }
+                }
+
                 if let cfg = appState.config {
                     Section("当前订阅") {
                         LabeledContent("站点总数", value: "\(cfg.sites.count)")

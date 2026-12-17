@@ -5,17 +5,23 @@ import Combine
 final class PlayerController: ObservableObject {
     let player = AVPlayer()
     @Published var errorText: String?
-    @Published var displayTitle: String = ""
+    @Published var rate: Double = 1.0
 
     private var statusCancellable: AnyCancellable?
+    private var timeObserver: Any?
+    private var currentKey: String = ""
+    private var pendingSeek: Double?
 
     init() {
         player.automaticallyWaitsToMinimizeStalling = true
     }
 
-    func load(episode: CmsEpisode, title: String) {
-        displayTitle = title
+    func load(video: CmsVideo, episode: CmsEpisode) {
+        stop()
         errorText = nil
+        rate = 1.0
+        pendingSeek = nil
+
         let raw = episode.url.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalized = raw.hasPrefix("//") ? "https:" + raw : raw
         guard let url = URL(string: normalized) else {
@@ -23,21 +29,59 @@ final class PlayerController: ObservableObject {
             return
         }
         guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+            errorText = "不支持的播放地址：\(raw)"
             return
         }
+
+        currentKey = "arcane.progress." + url.absoluteString
+        let saved = UserDefaults.standard.double(forKey: currentKey)
+        if saved > 3 { pendingSeek = saved }
+
         let item = AVPlayerItem(url: url)
+        let key = currentKey
         statusCancellable = item.publisher(for: \.status)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] status in
-                if status == .failed {
-                    self?.errorText = "播放失败：\(item.error?.localizedDescription ?? "未知错误")"
+                guard let self = self else { return }
+                if status == .readyToPlay {
+                    if let seek = self.pendingSeek {
+                        self.pendingSeek = nil
+                        let target = CMTime(seconds: seek, preferredTimescale: 600)
+                        self.player.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
+                    }
+                    self.player.rate = Float(self.rate)
+                } else if status == .failed {
+                    self.errorText = "播放失败：\(item.error?.localizedDescription ?? "未知错误")"
                 }
             }
         player.replaceCurrentItem(with: item)
-        player.play()
+
+        // 每 2 秒记录一次播放进度（UserDefaults，key 为播放地址）
+        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 2, preferredTimescale: 600), queue: .main) { [weak self] time in
+            guard let self = self else { return }
+            let t = time.seconds
+            let duration = self.player.currentItem?.duration.seconds ?? 0
+            if t.isFinite && t > 1 && t < 200000 {
+                // 临近片尾时不保存，下次从头播放
+                if duration.isFinite && duration > 30 && t > duration - 5 { return }
+                UserDefaults.standard.set(t, forKey: key)
+                _ = self.currentKey
+            }
+        }
+    }
+
+    func setRate(_ r: Double) {
+        rate = r
+        if player.currentItem != nil && player.timeControlStatus != .paused {
+            player.rate = Float(r)
+        }
     }
 
     func stop() {
+        if let obs = timeObserver {
+            player.removeTimeObserver(obs)
+            timeObserver = nil
+        }
         statusCancellable?.cancel()
         statusCancellable = nil
         player.pause()
@@ -46,10 +90,13 @@ final class PlayerController: ObservableObject {
 }
 
 struct PlayerView: View {
+    let video: CmsVideo
     let episode: CmsEpisode
-    let title: String
 
+    @EnvironmentObject private var appState: AppState
     @StateObject private var controller = PlayerController()
+
+    private let rates: [Double] = [0.75, 1.0, 1.25, 1.5, 2.0]
 
     var body: some View {
         ZStack {
@@ -66,7 +113,7 @@ struct PlayerView: View {
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 32)
-                    Text("AVPlayer 原生支持 HLS(m3u8)/MP4；MKV、FLV 等封装格式需要 M2 阶段的 libmpv / VLCKit 解码内核。")
+                    Text("AVPlayer 原生支持 HLS(m3u8) / MP4；MKV、FLV 等封装格式需要 M2 阶段的 libmpv / VLCKit 解码内核。")
                         .font(.caption2)
                         .foregroundStyle(.white.opacity(0.7))
                         .multilineTextAlignment(.center)
@@ -77,10 +124,26 @@ struct PlayerView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             }
         }
-        .navigationTitle(title)
+        .navigationTitle(video.name + " " + episode.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    ForEach(rates, id: \.self) { r in
+                        Button {
+                            controller.setRate(r)
+                        } label: {
+                            Text(String(format: "%.2gx", r))
+                        }
+                    }
+                } label: {
+                    Text(String(format: "%.2gx", controller.rate))
+                }
+            }
+        }
         .onAppear {
-            controller.load(episode: episode, title: title)
+            appState.recordWatch(video: video, episode: episode)
+            controller.load(video: video, episode: episode)
         }
         .onDisappear {
             controller.stop()

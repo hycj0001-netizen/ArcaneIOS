@@ -14,6 +14,14 @@ struct Subscription: Codable, Identifiable, Equatable {
     var url: String
 }
 
+/// 观看历史（M1：内存 + UserDefaults JSON 持久化）。
+struct WatchHistoryItem: Codable, Identifiable, Hashable {
+    let video: CmsVideo
+    let episode: CmsEpisode
+    let watchedAt: Date
+    var id: String { episode.url }
+}
+
 @MainActor
 final class AppState: ObservableObject {
     @Published var subscriptions: [Subscription] = []
@@ -33,8 +41,11 @@ final class AppState: ObservableObject {
     @Published var searchResults: [CmsVideo] = []
     @Published var searchState: LoadState = .idle
 
+    @Published var history: [WatchHistoryItem] = []
+
     private let storageKey = "arcane.subscriptions.v1"
     private let activeKey = "arcane.activeSubscription.v1"
+    private let historyKey = "arcane.history.v1"
 
     init() {
         load()
@@ -72,8 +83,32 @@ final class AppState: ObservableObject {
         if activeSubscriptionID == nil || !subscriptions.contains(where: { $0.id == activeSubscriptionID }) {
             activeSubscriptionID = subscriptions.first?.id
         }
+        if let data = UserDefaults.standard.data(forKey: historyKey),
+           let saved = try? JSONDecoder().decode([WatchHistoryItem].self, from: data) {
+            history = saved
+        }
         if let sub = activeSubscription {
             Task { await loadConfig(sub) }
+        }
+    }
+
+    // MARK: - 观看历史
+
+    func recordWatch(video: CmsVideo, episode: CmsEpisode) {
+        history.removeAll { $0.episode.url == episode.url }
+        history.insert(WatchHistoryItem(video: video, episode: episode, watchedAt: Date()), at: 0)
+        if history.count > 100 {
+            history = Array(history.prefix(100))
+        }
+        if let data = try? JSONEncoder().encode(history) {
+            UserDefaults.standard.set(data, forKey: historyKey)
+        }
+    }
+
+    func removeHistory(at offsets: IndexSet) {
+        history.remove(atOffsets: offsets)
+        if let data = try? JSONEncoder().encode(history) {
+            UserDefaults.standard.set(data, forKey: historyKey)
         }
     }
 

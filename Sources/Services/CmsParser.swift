@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationXML)
+import FoundationXML
+#endif
 
 enum CmsError: LocalizedError {
     case badEndpoint
@@ -31,7 +34,11 @@ enum CmsParser {
     }
 
     static func stripHTML(_ s: String) -> String {
-        var t = s.replacingOccurrences(of: "<[^>]+>", with: "\n", options: .regularExpression)
+        var t = s
+        // 块级标签与折行保留为换行，其余行内标签直接去掉，避免把句子拆断
+        t = t.replacingOccurrences(of: "(?i)<br\\s*/?>", with: "\n", options: .regularExpression)
+        t = t.replacingOccurrences(of: "(?i)</(p|div|li|tr|h[1-6])>", with: "\n", options: .regularExpression)
+        t = t.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
         t = t.replacingOccurrences(of: "&nbsp;", with: " ")
         t = t.replacingOccurrences(of: "&amp;", with: "&")
         t = t.replacingOccurrences(of: "&lt;", with: "<")

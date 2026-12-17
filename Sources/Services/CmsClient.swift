@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// TVBox / FongMi 的 HTTP 采集源网络客户端（ac=list / ac=videolist），解析细节在 `CmsParser`。
 enum CmsClient {
