@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# 在 macOS 上编译并运行纯解析逻辑冒烟测试（CI 中也走同一套源码）。
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${TMPDIR:-/tmp}/parser_smoke"
+swiftc -swift-version 5 -O -o "$OUT" \
+  "$ROOT/Sources/Models/CmsModels.swift" \
+  "$ROOT/Sources/Models/TVBoxModels.swift" \
+  "$ROOT/Sources/Services/CmsParser.swift" \
+  "$ROOT/Sources/Services/CmsClient.swift" \
+  "$ROOT/Tests/parser_smoke/main.swift"
+"$OUT"

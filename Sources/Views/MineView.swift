@@ -1,0 +1,111 @@
+import SwiftUI
+
+struct MineView: View {
+    @EnvironmentObject private var appState: AppState
+    @State private var name = ""
+    @State private var url = ""
+    @State private var showAdd = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("订阅管理") {
+                    if appState.subscriptions.isEmpty {
+                        Text("还没有订阅").foregroundStyle(.secondary)
+                    }
+                    ForEach(appState.subscriptions) { sub in
+                        Button {
+                            appState.selectSubscription(sub.id)
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(sub.name).font(.headline).foregroundStyle(.primary)
+                                    Text(sub.url).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                                Spacer()
+                                if sub.id == appState.activeSubscriptionID {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(Color.accentColor)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .onDelete(perform: appState.removeSubscriptions)
+
+                    Button {
+                        showAdd = true
+                    } label: {
+                        Label("添加订阅", systemImage: "plus")
+                    }
+                }
+
+                if let cfg = appState.config {
+                    Section("当前订阅") {
+                        LabeledContent("站点总数", value: "\(cfg.sites.count)")
+                        LabeledContent("HTTP 采集源（可用）", value: "\(cfg.cmsCount)")
+                        LabeledContent("爬虫源（M3 运行时）", value: "\(cfg.spiderCount)")
+                        LabeledContent("直播源", value: "\(cfg.lives.count)")
+                        LabeledContent("解析接口", value: "\(cfg.parses.count)")
+                        if !cfg.notice.isEmpty {
+                            Text(cfg.notice)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } else if case .failed(let message) = appState.configState {
+                    Section("当前订阅") {
+                        Text(message)
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                        Button("重新加载") { appState.refreshConfig() }
+                    }
+                } else if case .loading = appState.configState {
+                    Section("当前订阅") {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text("正在加载订阅…").foregroundStyle(.secondary)
+                        }
+                    }
+                }
+
+                Section("关于") {
+                    LabeledContent("应用", value: "Arcane mod")
+                    LabeledContent("版本", value: "1.0.60beta107")
+                    LabeledContent("iOS 版", value: "SwiftUI 重写版 M1")
+                }
+            }
+            .navigationTitle("我的")
+            .sheet(isPresented: $showAdd) {
+                NavigationStack {
+                    Form {
+                        Section {
+                            TextField("名称（可选）", text: $name)
+                            TextField("订阅地址 http(s):// 或本地 JSON 路径", text: $url)
+                                .keyboardType(.URL)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        } footer: {
+                            Text("支持 TVBox / FongMi 订阅 JSON，以及 base64 包装的配置。")
+                        }
+                    }
+                    .navigationTitle("添加订阅")
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("取消") { showAdd = false }
+                        }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("保存") {
+                                appState.addSubscription(name: name, url: url)
+                                name = ""
+                                url = ""
+                                showAdd = false
+                            }
+                            .disabled(url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

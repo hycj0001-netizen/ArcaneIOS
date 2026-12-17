@@ -37,6 +37,8 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         UIBackgroundModes:
           - audio
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
         UIRequiresFullScreen: false
         ITSAppUsesNonExemptEncryption: false
     settings:

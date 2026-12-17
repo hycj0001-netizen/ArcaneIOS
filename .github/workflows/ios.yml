@@ -1,4 +1,4 @@
-﻿name: iOS Build
+name: iOS Build
 
 on:
   push:
@@ -32,6 +32,17 @@ jobs:
         run: |
           xcodegen generate
           ls -la
+
+      - name: Run parser smoke tests
+        run: |
+          set -euo pipefail
+          swiftc -swift-version 5 -O -o "$RUNNER_TEMP/parser_smoke" \
+            Sources/Models/CmsModels.swift \
+            Sources/Models/TVBoxModels.swift \
+            Sources/Services/CmsParser.swift \
+            Sources/Services/CmsClient.swift \
+            Tests/parser_smoke/main.swift
+          "$RUNNER_TEMP/parser_smoke"
 
       - name: Archive (unsigned)
         run: |

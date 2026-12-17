@@ -8,12 +8,25 @@ APK 无法机械转成 IPA，因此这里逐模块用 iOS 原生实现等价功�
 
 - [x] M0 工程骨架：XcodeGen 工程、SwiftUI 四 Tab 骨架、订阅增删（本地持久化）、App 图标
 - [x] GitHub Actions（macos-15 runner）自动归档并产出未签名 `ArcaneIOS-unsigned.ipa`
-- [ ] M1 订阅配置解析（TVBox / FongMi JSON：sites、lives、parses、doh、wallpaper、spider）
-- [ ] M1 首页/分类/搜索/详情/选集（对应 APK 首页与搜索界面）
-- [ ] M1 播放：AVPlayer + 自定义控制层、字幕、倍速、记住进度、画中画、后台音频
-- [ ] M2 解码增强：KSPlayer / VLCKit / libmpv xcframework
-- [ ] M3 JS/PY 源运行时、直播、弹幕、多仓
+- [x] M1 订阅配置解析：TVBox / FongMi JSON（sites / lives / parses / flags / spider / wallpaper / notice）与 base64 包装
+- [x] M1 站点模型对齐 FongMi `Site` 字段：key、name、api、type、ext、jar、playUrl、searchable、quickSearch、hide、indexs、style
+- [x] M1 HTTP 采集客户端：`ac=list` 分类、`ac=videolist` 列表/搜索/详情（`ids=`），JSON 与 XML 两种响应
+- [x] M1 首页：站点横条 + 分类横条 + 视频网格 + 分页「加载更多」
+- [x] M1 搜索：多站聚合并发搜索（最多 8 个可搜索 CMS 站点）
+- [x] M1 详情页：海报/元数据/简介/多播放源切换/选集网格
+- [x] M1 播放：AVPlayer（HLS / MP4）+ 失败提示 + 后台音频；明文 HTTP 已在 ATS 放行
+- [x] 冒烟测试：`Tests/parser_smoke`（配置解析、play_url 解析、XML 解析、URL 拼参），Windows 上可用 Swift 工具链运行
+- [ ] M1 余项：自定义播放控制层（进度拖动/倍速/字幕）、记住播放进度、画中画、投屏
+- [ ] M2 解码增强：KSPlayer / VLCKit / libmpv xcframework（MKV/FLV/AVI/TS 等封装）
+- [ ] M3 JS/PY 源运行时（csp_ 爬虫、drpy/js/py）、直播播放、弹幕、多仓
 - [ ] M4 对齐 beta107 mod 行为（MPV 进度同步、长按删除、网盘封面、TMDB）
+- [ ] M5 真机回归：与 APK 逐页对照
+
+## 关于 csp_ 爬虫源
+
+原包绝大多数站点是 `type: 3 / api: csp_xxx` 的爬虫源，依赖 Android 端的 libnode.so（Node 22）与 Chaquopy（CPython 3.10）。
+iOS 版当前可用的是 HTTP JSON/XML 采集源；爬虫源在 App 内会明确提示需要 M3 运行时，不会静默失败。
+后续 M3 的路线是 NodeMobile / JavaScriptCore 承载 drpy/js 源，Python-Apple-support 承载 py 源。
 
 ## 构建
 
@@ -34,9 +47,23 @@ open ArcaneIOS.xcodeproj
 
 ## 目录
 
-- `Sources/ArcaneIOSApp.swift` 入口
-- `Sources/AppState.swift` 全局状态与订阅存储
-- `Sources/RootView.swift` 首页 / 直播 / 搜索 / 我的
+- `Sources/ArcaneIOSApp.swift` 入口（配置 AVAudioSession 后台播放）
+- `Sources/AppState.swift` 全局状态、订阅持久化、站点/分类/列表/搜索加载
+- `Sources/Models/TVBoxModels.swift` TVBox/FongMi 配置模型与解析器
+- `Sources/Models/CmsModels.swift` 采集接口模型（分类、剧集、影片）
+- `Sources/Services/SubscriptionLoader.swift` 订阅加载（http/https、base64、本地 JSON）
+- `Sources/Services/CmsClient.swift` 采集接口网络客户端
+- `Sources/Services/CmsParser.swift` 纯解析逻辑 + XML 采集解析器（可独立单测）
+- `Sources/Views/` 首页、搜索、详情、播放、我的、组件
+- `Tests/parser_smoke/main.swift` 纯逻辑冒烟测试
+- `Tests/run_parser_smoke.ps1` Windows 上编译运行测试
 - `Resources/Assets.xcassets` 图标与主题色
 - `project.yml` XcodeGen 工程定义
 - `.github/workflows/ios.yml` 云端构建
+
+## 本地冒烟测试（Windows）
+
+```powershell
+winget install Swift.Toolchain   # 需要 Visual Studio C++ Build Tools 提供 Windows SDK
+powershell -ExecutionPolicy Bypass -File Tests\run_parser_smoke.ps1
+```
