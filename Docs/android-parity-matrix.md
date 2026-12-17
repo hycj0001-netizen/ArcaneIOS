@@ -30,7 +30,7 @@
 | `SubSwitch` / `SubPopup` / `SubtitleKeep` | 字幕切换、字幕弹窗、字幕保持 | ⬜（AVPlayer 原生字幕菜单） |
 | `MpvInline` / `MpvKernel` / `MpvPlayerActivity` | MPV 内联/内核选择/播放页 | 🟡 内核选择已做（AVPlayer/VLC） |
 | `PipButton` / `PipBadgeOverlay` | 画中画按钮与徽章浮层（`modfix_pip_browse`/`modfix_pip_exit`） | 🟡 原生 PiP 可用，缺按钮与浮层 |
-| `ProgressOverlay` | 进度浮层 | ⬜ |
+| `ProgressOverlay` | 进度浮层 | 🟡 播放信息面板显示进度/时长；浮层未做 |
 | `DetailAuto` / `DetailPage` | 进详情页自动播放（`detail_autoplay`、`detail_pull_play`） | 🟡 自动播放已做（设置可开）；下滑小窗未做 |
 | `DoubanHot` | 豆瓣热榜 | ⬜ |
 | `TmdbCover` | TMDB 封面（`arcane_tmdb_cover`） | ⬜ |
