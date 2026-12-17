@@ -1,0 +1,35 @@
+# End-to-end smoke test of JSBridge against a local mock tvbox_js /rpc host.
+$ErrorActionPreference = 'Stop'
+$base = "$env:LOCALAPPDATA\Programs\Swift"
+$swiftBin = Get-ChildItem "$base\Toolchains" -Recurse -Filter swiftc.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty DirectoryName
+if (-not $swiftBin) { throw 'swiftc.exe not found. Install Swift.Toolchain first.' }
+$platform = Get-ChildItem "$base\Platforms" -Directory | Select-Object -First 1
+$sdk = Get-ChildItem $platform.FullName -Recurse -Filter 'Windows.sdk' -Directory | Select-Object -First 1 -ExpandProperty FullName
+$runtime = Get-ChildItem "$base\Runtimes" -Directory | Select-Object -First 1
+$env:Path = "$swiftBin;$($runtime.FullName)\usr\bin;" + $env:Path
+$env:SDKROOT = $sdk
+
+$root = Split-Path -Parent $PSScriptRoot
+$outDir = Join-Path $env:TEMP 'arcaneios-js-smoke'
+New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+
+$sources = @(
+  (Join-Path $root 'Sources\Services\JSBridge.swift'),
+  (Join-Path $root 'Tests\js_bridge_smoke\main.swift')
+)
+$exe = Join-Path $outDir 'js_smoke.exe'
+& swiftc -sdk $sdk -swift-version 5 -O -o $exe @sources
+if ($LASTEXITCODE -ne 0) { throw "swiftc failed (exit $LASTEXITCODE)" }
+
+$port = 18766
+$mockScript = Join-Path $root 'Tests\mock_js_host.py'
+$server = Start-Process -FilePath 'python' -ArgumentList @("`"$mockScript`"", "$port") -PassThru -WindowStyle Hidden
+try {
+  Start-Sleep -Milliseconds 800
+  if ($server.HasExited) { throw "mock js host exited with code $($server.ExitCode)" }
+  & $exe "http://127.0.0.1:$port" 'test-token'
+  $code = $LASTEXITCODE
+} finally {
+  if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
+}
+exit $code

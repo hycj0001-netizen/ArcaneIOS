@@ -27,7 +27,8 @@ APK 无法机械转成 IPA，因此这里逐模块用 iOS 原生实现等价功�
 - [x] M1 播放控制层：改用 `AVPlayerViewController` 原生控制（进度条拖动、字幕/音轨、AirPlay、全屏、画中画），叠加自定义底部选集条与倍速菜单；详情页按所选播放源传入剧集；播放页切集自动记入历史
 - [ ] M2 解码增强：KSPlayer / VLCKit / libmpv xcframework（MKV/FLV/AVI/TS 等封装）
 - [x] M3 预备：还原原包 Node 宿主脚本到 `Resources/nodejs-project/`（sha256 校验 12/12）、集成 nodejs-mobile v18.20.4 xcframework（NodeRunner ObjC++ 桥 + NodeHost 启动封装）、M3 调研文档
-- [ ] M3 余项：/msg 本地服务与引擎包安装、TVBox JS 爬虫宿主（`tvbox_js/host.js`）接入、Python 运行时、弹幕、多仓、直播 JSON 源
+- [x] M3 桥接：`JSBridge`（对 `tvbox_js/host.js` 的 `/rpc` 契约：init/homeVideo/homeVod/categoryContent/detailContent/searchContent/playerContent，token 鉴权、HTTP 500 `{error}` 透传）+ `JSMessageServer`（Network.framework 本地 `/msg` 服务，接收 `catpawPort`/`catpawJsPort` 上报并 attach 到 JSBridge，经 `CATPAW_DART_MSG_PORT` 注入 Node）；9 项真实 HTTP 冒烟断言通过并纳入 CI
+- [ ] M3 余项：把 csp_ 源路由进 JSBridge（需 Node 运行时实测）、引擎包（index.js/index.config.js）安装流程、Python 运行时、弹幕、多仓、直播 JSON 源
 - [ ] M4 对齐 beta107 mod 行为（MPV 进度同步、长按删除、网盘封面、TMDB）
 - [ ] M5 真机回归：与 APK 逐页对照
 

@@ -72,6 +72,18 @@ jobs:
             Tests/cms_client_smoke/main.swift
           "$RUNNER_TEMP/cms_smoke" http://127.0.0.1:18765
 
+      - name: Run JS bridge smoke tests
+        run: |
+          set -euo pipefail
+          python3 Tests/mock_js_host.py 18766 &
+          MOCK_PID=$!
+          trap "kill $MOCK_PID 2>/dev/null || true" EXIT
+          sleep 0.8
+          swiftc -swift-version 5 -O -o "$RUNNER_TEMP/js_smoke" \
+            Sources/Services/JSBridge.swift \
+            Tests/js_bridge_smoke/main.swift
+          "$RUNNER_TEMP/js_smoke" http://127.0.0.1:18766 test-token
+
       - name: Archive (unsigned)
         run: |
           set -o pipefail

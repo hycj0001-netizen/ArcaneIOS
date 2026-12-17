@@ -4,8 +4,9 @@ import Combine
 /// nodejs-mobile（Node 18.20.4）宿主封装：对应原包的 libnode.so + assets/node/payload.json。
 ///
 /// 原版 mac-host.js 的启动契约：`node host.js <packageDir>`，packageDir 需要包含
-/// `index.js`、`index.config.js`（CatPaw 引擎包）。M3 阶段先搭好启动链路，
-/// 引擎包由用户/订阅提供到可写目录后即可拉起。
+/// `index.js`、`index.config.js`（CatPaw 引擎包）。
+/// 内嵌模式下（mac-host.js 1265 行起）通过环境变量 `CATPAW_DART_MSG_PORT` 指向的本地 `/msg`
+/// 服务上报端口：`{"action":"catpawPort","port":...}`；`tvbox_js/host.js` 上报 `catpawJsPort` + token。
 @MainActor
 final class NodeHost: ObservableObject {
     enum State: Equatable {
@@ -19,15 +20,39 @@ final class NodeHost: ObservableObject {
 
     @Published private(set) var state: State = .idle
     @Published private(set) var projectDirectory: String = ""
+    @Published private(set) var enginePort: Int = 0
+    @Published private(set) var jsHostPort: Int = 0
+    @Published private(set) var jsHostToken: String = ""
 
+    let bridge = JSBridge()
+    private let msgServer = JSMessageServer()
     private var started = false
 
-    private init() {}
+    private init() {
+        msgServer.onMessage = { [weak self] msg in
+            self?.handleMessage(msg)
+        }
+    }
 
     /// 引擎包目录（可写，位于 Application Support 下）。
     var engineDirectoryURL: URL? {
         guard !projectDirectory.isEmpty else { return nil }
         return URL(fileURLWithPath: projectDirectory).appendingPathComponent("engine", isDirectory: true)
+    }
+
+    private func handleMessage(_ msg: JSMessageServer.Message) {
+        switch msg.action {
+        case "catpawPort":
+            if let p = msg.port { enginePort = p }
+        case "catpawJsPort":
+            if let p = msg.port {
+                jsHostPort = p
+                jsHostToken = msg.token ?? ""
+                bridge.attach(port: p, token: msg.token ?? "")
+            }
+        default:
+            break
+        }
     }
 
     /// 选取可写根目录：优先 Application Support/nodejs-project，若不存在则从 bundle 复制一份。
@@ -68,6 +93,11 @@ final class NodeHost: ObservableObject {
             guard fm.fileExists(atPath: engineEntry.path) else {
                 state = .failed("尚未安装 JS 引擎包（需要把含 index.js / index.config.js 的引擎包放到 Application Support/nodejs-project/engine/）")
                 return
+            }
+
+            // 先起 /msg 本地服务并告知 Node，宿主才会通过它上报端口（内嵌模式不依赖 stdout）
+            if let msgPort = try? msgServer.start() {
+                setenv("CATPAW_DART_MSG_PORT", String(msgPort), 1)
             }
 
             let args = ["node", projectDir.appendingPathComponent("main.js").path, engineDir.path]
