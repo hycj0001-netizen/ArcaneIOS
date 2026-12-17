@@ -113,6 +113,7 @@ jobs:
             BUILD_TARGET=(-project ArcaneIOS.xcodeproj)
           fi
           echo "using: ${BUILD_TARGET[*]}"
+          set +e
           xcodebuild \
             "${BUILD_TARGET[@]}" \
             -scheme ArcaneIOS \
@@ -126,7 +127,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_ENTITLEMENTS="" \
             DEVELOPMENT_TEAM="" \
-            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+            > "$RUNNER_TEMP/xcodebuild.log" 2>&1
+          STATUS=$?
+          # 把编译错误精简成可读的注解（日志太大时网页端会被截断）
+          grep -E "(error:|fatal error:|\*\* ARCHIVE FAILED|The following build commands failed|Undefined symbols|ld: )" "$RUNNER_TEMP/xcodebuild.log" | sed 's/^/::error::/' | head -40 || true
+          echo "xcodebuild exit=$STATUS"
+          exit $STATUS
 
       - name: Package IPA
         run: |
