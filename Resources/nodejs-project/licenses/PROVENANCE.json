@@ -1,0 +1,19 @@
+{
+  "baseline": "ApplePLayer macOS current NativeProtectedRuntime.load(node)",
+  "macNode": "22.20.0",
+  "files": {
+    "bt/server.js": "db78bd9052a15a5930e4d37fdb57ec1495b15a68ccf71b636d99d1f226097437",
+    "bt/vendor.cjs": "2cd338b16958a30669391652e6e5e8444923a2cd9861f214397ae01039f14915",
+    "bt/thunder.cjs": "d0bd635b968812d8fb7d5ded1078d6b29a1b620481f984bb9eb069fc672d84e9",
+    "tvbox_js/host.js": "fc212b13152f8372e8a49a8fe3b50031d8d02312dd40d8e410db6121ae88f2f8",
+    "tvbox_js/worker.js": "b6d1ce56a5e3a44a176e57c4ef643e7acc8bf87eda1ec6706b6ec71aebbe0ce4",
+    "tvbox_js/network.js": "bbb5f725af88c3e401d3fc70180f4907072b83f3382b7257ea2c78b458f682e4",
+    "tvbox_js/io_worker.js": "fde41f4e2c93f39562a7ee337904e0f7ea83c26a312a7adf1c0d6a852623a464",
+    "mac-host.js": "453c4ada149bfc85fc291438ed5af145459f81499c1ee53f1e1eeaf53b3bdc94",
+    "host.js": "56058f88ddfd35a72c8df0616534e59bd0569a215b5ae279c8845b8d0b5d09b7",
+    "android-playback.js": "3022e7dee7d357c0feb51ca4fd6632fa647c4cb7e9a76c1df366f9adc39d2443",
+    "android-bootstrap.js": "5c851dc645adb2f245a35f237c973608d55a2d48e75076a59fc9d905503aa291",
+    "tvbox_js/modern.js": "4605beb51454344517f76bf36e149d0eb242459a7e7eea6eb7681738a7de582a"
+  },
+  "androidAdaptation": "Loopback danmaku URI scope \u2192 existing macOS playback header; mac-host.js unchanged; TVBox JS live danmaku host and worker from ApplePLayer; Node.js CatVod class SDK and stream proxy"
+}

@@ -29,6 +29,20 @@ Android 侧只加了 loopback 弹幕 URI → 播放头这一处适配（即 `and
   - `/__catpaw/hls/configure`、`/__catpaw/hls/media/<token>/root.m3u8`（HLS 广告过滤 + 清单改写，manifest 经 `Symbol.for('catpaw.hlsAdblock')` 处理）
 - `crypto`、`zlib`、`fs`、`path`、`worker_threads`、`diagnostics_channel`
 
+### 关键发现：mac-host.js 本身就为 nodejs-mobile 内嵌写过适配（1222-1305 行）
+
+- 注释原文：“iOS 内嵌 node（nodejs-mobile）会把 stdout 吞进内部 channel 拿不到，因此当注入了 `CATPAW_DART_MSG_PORT` 时，额外将端口 POST 给 Dart /msg server…… Dart 端解析 `{"action":"catpawPort"}` 即可发现端口”
+- `_isEmbeddedNode = CATPAW_DART_MSG_PORT > 0 && !CATPAW_APP_PID`：内嵌模式下拦截 `process.exit()`（避免终止整个 App / 与 Flutter 排版并发崩溃）。
+- 启动契约：`node host.js <packageDir>`（`process.argv[2]`），packageDir 下需有 `index.js`、`index.config.js`、`ABC.db.json` 数据库；宿主会注入 `catServerFactory / catDartServerPort / DB_NAME` 全局变量并调用 `engine.start(config)`。
+- 相关环境变量：`CATPAW_DART_MSG_PORT`（Swift 端 /msg 本地服务的端口）、`CATPAW_CONTROL_DIR`、`CATPAW_JS_CACHE_DIR`、`CATPAW_LOCAL_SOURCES_DIR`。
+- 结论：iOS 的 M3 不需要重写宿主，直接把 `payload.json` 还原成 nodejs-project + nodejs-mobile，再在 Swift 侧实现一个 /msg 本地服务与端口上报接收即可。
+
+## 已完成的前置工作
+
+- `Scripts/prepare_node_payload.py`：从 APK 还原 `Resources/nodejs-project/`（12 个脚本 + `tvbox_js/lib` 7 个文件 + 许可证 + main.js），并用 `PROVENANCE.json` 校验 sha256：**12/12 通过**，共约 2.4 MB。
+- `project.yml`：以 folder reference（`type: folder`、`buildPhase: resources`）把 `nodejs-project` 整体打进 App bundle。
+- 用本机 Node 26.13 加载 `main.js`：正常进入 mac-host.js 的参数校验（输出 `[host] 缺少参数：node host.js <packageDir>`），证明还原后的脚本链可加载。
+
 ## 对 iOS 的结论
 
 1. 这套宿主依赖 Node 22 的真实模块与 `worker_threads`，**JavaScriptCore 走不通**，必须嵌入真正的 Node 运行时。
@@ -41,7 +55,9 @@ Android 侧只加了 loopback 弹幕 URI → 播放头这一处适配（即 `and
 
 ## 后续动作（M3 开工时）
 
-- [ ] 选定 nodejs-mobile 版本并生成 `nodejs-project/`（从 payload.json 还原）+ 启动封装 `NodeHost.swift`
+- [x] 从 payload.json 还原 `Resources/nodejs-project/`（已做，见上）
+- [ ] 选定 nodejs-mobile 版本（官方 iOS 为 NodeMobile.framework，社区有 v18.20.4 的 xcframework）并写启动封装 `NodeHost.swift`（传 argv=[node, main.js, packageDir]）
+- [ ] Swift 端实现 /msg 本地服务（接收 catpawPort、toast、getPlayInfo 等）与引擎包（index.js/index.config.js）的获取/放置到可写目录
 - [ ] 实现 `tvbox_js/host.js` 的最小 HTTP 契约客户端 `JsSpiderClient.swift`
 - [ ] Site `type=3` / `api=csp_xxx` 路由到 JsSpiderClient；保留 CMS 源路径
 - [ ] 本地回环端口白名单与 token 校验（防止其它 App 访问本地服务）

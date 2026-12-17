@@ -1,0 +1,18 @@
+HLS advertisement filtering adapter
+
+The HLS rule schema, matching/removal pipeline and legacy-rule conversion are
+adapted from WebHTV (webhtv-main.zip supplied by the user), notably
+HlsManifestCleaner.java, HlsAdblockPipeline.java and HlsRuleConfig.java.
+WebHTV is licensed under GNU GPL version 3; see hls-adblock-GPL-3.0.txt.
+The JavaScript implementation and local HTTP transport are project adaptations.
+
+The filename/prefix/discontinuity fallback is adapted from HlsAdsParser.java
+in WebHTV's bundled Media3 1.11.0-alpha01-fongmi sources.
+Copyright (C) 2026 The Android Open Source Project.
+Licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+The full license is included in hls-adblock-Apache-2.0.txt.
+Provided AS IS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND.
+
+Differences: fail-open protection also preserves implicit-IV encrypted HLS;
+network input, memory, regular expressions and session lifetime are bounded.
