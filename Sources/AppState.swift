@@ -47,6 +47,8 @@ final class AppState: ObservableObject {
     @Published var favorites: [CmsVideo] = []
     /// 追剧列表（对应「最近追剧 / 追剧模块」）。
     @Published var trackedShows: [TrackedShow] = []
+    /// 观看时长记录（key = siteKey|videoId）。
+    @Published var watchDurations: [String: WatchDurationRecord] = [:]
     @Published var trackingRefreshing: Bool = false
     @Published var trackingError: String?
 
@@ -127,6 +129,7 @@ final class AppState: ObservableObject {
         searchHistory = SearchHistoryStore.load()
         liveSubscriptions = LiveSubscriptionStore.load()
         trackedShows = TrackingStore.load()
+        watchDurations = WatchDurationStore.load()
         if let saved = UserDefaults.standard.stringArray(forKey: pinnedSearchSitesKey) {
             pinnedSearchSiteKeys = Set(saved)
         }
@@ -247,6 +250,18 @@ final class AppState: ObservableObject {
         if let data = try? JSONEncoder().encode(favorites) {
             UserDefaults.standard.set(data, forKey: favoritesKey)
         }
+    }
+
+    // MARK: - 观看时长
+
+    /// 累加观看秒数（播放器每秒回调一次，仅在播放中计数）。
+    func addWatchDuration(seconds: Double, video: CmsVideo) {
+        watchDurations = WatchDurationTools.adding(seconds: seconds, video: video, to: watchDurations)
+        WatchDurationStore.save(watchDurations)
+    }
+
+    var totalWatchSeconds: Double {
+        WatchDurationTools.totalSeconds(watchDurations)
     }
 
     // MARK: - 追剧（对应「最近追剧」）

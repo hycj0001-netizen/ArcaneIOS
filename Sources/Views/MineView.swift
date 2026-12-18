@@ -89,6 +89,11 @@ struct MineView: View {
                     } label: {
                         LabeledContent("下载中心", value: "\(DownloadManager.shared.tasks.count) 个任务")
                     }
+                    NavigationLink {
+                        CacheManagementView()
+                    } label: {
+                        LabeledContent("缓存管理", value: "图片与临时缓存")
+                    }
                 }
 
                 Section("JS 爬虫运行时（M3）") {

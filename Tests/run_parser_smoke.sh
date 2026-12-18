@@ -21,6 +21,8 @@ swiftc -swift-version 5 -O -o "$OUT" \
   "$ROOT/Sources/Models/PlaybackTools.swift" \
   "$ROOT/Sources/Models/DanmakuModels.swift" \
   "$ROOT/Sources/Models/HistoryTools.swift" \
+  "$ROOT/Sources/Models/WatchDurationModels.swift" \
+  "$ROOT/Sources/Models/CacheTools.swift" \
   "$ROOT/Sources/Services/CmsParser.swift" \
   "$ROOT/Sources/Services/CmsClient.swift" \
   "$ROOT/Sources/Services/SubscriptionLoader.swift" \

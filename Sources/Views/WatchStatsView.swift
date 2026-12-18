@@ -11,6 +11,7 @@ struct WatchStatsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 summaryCards
                 weekChart
+                durationSection
                 if !stats.topShows.isEmpty { topShowsSection }
                 if !stats.genreDistribution.isEmpty { genreSection }
             }
@@ -28,6 +29,25 @@ struct WatchStatsView: View {
             statCard(title: "本月观看", value: "\(s.monthCount)", unit: "条")
             statCard(title: "电影", value: "\(s.movieCount)", unit: "部")
             statCard(title: "剧集", value: "\(s.seriesCount)", unit: "部")
+            statCard(title: "观看时长", value: WatchDurationTools.formatHours(appState.totalWatchSeconds), unit: "")
+        }
+    }
+
+    /// 观看时长排行（对应 `ProfileScreenKt` 的观看时长统计）。
+    @ViewBuilder private var durationSection: some View {
+        let top = WatchDurationTools.topShows(appState.watchDurations, limit: 5)
+        if !top.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("观看时长 TOP\(top.count)").font(.headline)
+                ForEach(Array(top.enumerated()), id: \.offset) { idx, rec in
+                    HStack {
+                        Text("\(idx + 1)").font(.headline).foregroundStyle(Color.accentColor).frame(width: 22)
+                        Text(rec.name).font(.subheadline).lineLimit(1)
+                        Spacer()
+                        Text(WatchDurationTools.formatHours(rec.seconds)).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
         }
     }
 

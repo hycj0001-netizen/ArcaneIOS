@@ -409,5 +409,33 @@ check(TrackingCalendarTools.dayTitle(cal.startOfDay(for: now), now: now, calenda
 check(TrackingCalendarTools.dayTitle(cal.date(byAdding: .day, value: -1, to: cal.startOfDay(for: now))!, now: now, calendar: cal) == "昨天", "日期标题：昨天")
 check(TrackingCalendarTools.groupByDay([], newestFirst: true, calendar: cal).isEmpty, "空追剧分组为空")
 
+// 29. 观看时长（WatchDurationTools）
+let dVidA = mkVideo("时长片A", remark: "", episodes: 1, typeName: "电影")
+let dVidB = mkVideo("时长片B", remark: "", episodes: 1, typeName: "电影")
+var recs: [String: WatchDurationRecord] = [:]
+recs = WatchDurationTools.adding(seconds: 30, video: dVidA, to: recs)
+recs = WatchDurationTools.adding(seconds: 45, video: dVidA, to: recs)
+recs = WatchDurationTools.adding(seconds: 100, video: dVidB, to: recs)
+check(recs.count == 2, "时长记录按影片聚合")
+check(recs[dVidA.siteKey + "|" + dVidA.id]?.seconds == 75, "同影片时长累加")
+check(WatchDurationTools.totalSeconds(recs) == 175, "总观看秒数")
+check(WatchDurationTools.topShows(recs, limit: 1).first?.name == "时长片B", "时长排行首位")
+check(WatchDurationTools.adding(seconds: 0, video: dVidA, to: recs) == recs, "0 秒不记录")
+check(WatchDurationTools.formatHours(0) == "0 分钟" && WatchDurationTools.formatHours(45) == "45 秒" && WatchDurationTools.formatHours(125) == "2 分钟" && WatchDurationTools.formatHours(5400) == "1.50 小时", "时长格式化")
+
+// 30. 缓存工具（CacheTools）
+let fmTmp = FileManager.default
+let cacheDir = fmTmp.temporaryDirectory.appendingPathComponent("arcane-cache-test-\(UUID().uuidString)", isDirectory: true)
+try? fmTmp.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+try? Data(repeating: 1, count: 100).write(to: cacheDir.appendingPathComponent("a.bin"))
+try? Data(repeating: 2, count: 250).write(to: cacheDir.appendingPathComponent("b.bin"))
+check(CacheTools.directorySize(cacheDir) == 350, "目录占用统计")
+check(CacheTools.directorySize(cacheDir.appendingPathComponent("missing")) == 0, "不存在目录返回 0")
+try? fmTmp.removeItem(at: cacheDir)
+check(CacheTools.directorySize(cacheDir) == 0, "删除后目录占用为 0")
+check(CacheTools.formatBytes(0) == "0 B" && CacheTools.formatBytes(512) == "512 B", "字节格式化（B）")
+check(CacheTools.formatBytes(2048) == "2.0 KB" && CacheTools.formatBytes(5 * 1024 * 1024) == "5.00 MB", "字节格式化（KB/MB）")
+check(CacheTools.formatBytes(2 * 1024 * 1024 * 1024) == "2.00 GB", "字节格式化（GB）")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

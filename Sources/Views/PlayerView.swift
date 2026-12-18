@@ -31,6 +31,8 @@ final class PlayerController: ObservableObject {
     var skipOutroSeconds: Double = 0
     /// 自动切到下一集后回调（供上层记录观看历史）。
     var onAutoNext: ((CmsEpisode) -> Void)?
+    /// 播放中每秒回调（供上层累计观看时长）。
+    var onWatchTick: (() -> Void)?
     private var didSkipIntro = false
     private var didSkipOutro = false
     private var endObserver: NSObjectProtocol?
@@ -125,6 +127,10 @@ final class PlayerController: ObservableObject {
                     self.player.seek(to: dur, toleranceBefore: .zero, toleranceAfter: .zero)
                 }
                 return
+            }
+            // 观看时长：仅在实际播放时按秒累计
+            if self.player.timeControlStatus == .playing {
+                self.onWatchTick?()
             }
             if t.isFinite && t > 1 && t < 200000 {
                 if d.isFinite && d > 30 && t > d - 5 { return }
@@ -573,6 +579,9 @@ struct PlayerView: View {
         controller.skipOutroSeconds = Double(modPrefs.skipOutroSeconds)
         controller.onAutoNext = { ep in
             appState.recordWatch(video: video, episode: ep)
+        }
+        controller.onWatchTick = {
+            appState.addWatchDuration(seconds: 1, video: video)
         }
         controller.stop()
         vlcController.stop()
