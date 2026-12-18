@@ -81,6 +81,7 @@ jobs:
             Sources/Models/TrackingModels.swift \
             Sources/Models/PlaybackTools.swift \
             Sources/Models/DanmakuModels.swift \
+            Sources/Models/HistoryTools.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

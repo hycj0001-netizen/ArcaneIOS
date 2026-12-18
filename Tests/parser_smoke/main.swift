@@ -360,5 +360,18 @@ check(dj[1].color == 0xFFFFFF && dj[1].mode == 1, "JSON 弹幕默认颜色与模
 check(DanmakuParser.parse("  " + dmJSON + "  ").count == 2, "自动识别 JSON 格式")
 check(DanmakuParser.parse("no danmaku").isEmpty, "非法弹幕文本返回空")
 
+// 26. 观看历史工具（HistoryTools）
+let h1 = WatchHistoryItem(video: mkVideo("片一", remark: "", episodes: 1, typeName: "电影"), episode: CmsEpisode(name: "正片", url: "u1"), watchedAt: now)
+let h2 = WatchHistoryItem(video: mkVideo("片二", remark: "", episodes: 1, typeName: "电影"), episode: CmsEpisode(name: "正片", url: "u2"), watchedAt: now.addingTimeInterval(-60))
+let h3 = WatchHistoryItem(video: mkVideo("片三", remark: "", episodes: 1, typeName: "电影"), episode: CmsEpisode(name: "正片", url: "u3"), watchedAt: now.addingTimeInterval(-120))
+let hist3 = [h1, h2, h3]
+check(HistoryTools.truncate(hist3, limit: 2).map { $0.id } == ["u1", "u2"], "历史截断到上限")
+check(HistoryTools.truncate(hist3, limit: 0) == hist3 && HistoryTools.truncate(hist3, limit: 10) == hist3, "上限非法或足够大时不截断")
+check(HistoryTools.isFavorited(h1, favorites: [h1.video]), "收藏影片识别")
+check(!HistoryTools.isFavorited(h2, favorites: [h1.video]), "未收藏影片识别")
+let kept = HistoryTools.removingUnfavorited(hist3, favorites: [h1.video, h3.video])
+check(kept.map { $0.id } == ["u1", "u3"], "清空未收藏历史只保留收藏影片")
+check(HistoryTools.removingUnfavorited(hist3, favorites: []).isEmpty, "无收藏时全部清空")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

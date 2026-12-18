@@ -296,6 +296,8 @@ struct PlayerView: View {
     @State private var danmakuError: String?
     @AppStorage("arcane.danmaku.enabled") private var danmakuEnabled = false
     @State private var holdingSpeed = false
+    /// 播放器锁定（防误触，对应 `PlayerScreenKt` 的「锁定播放器 / 解锁播放器」）。
+    @State private var isLocked = false
 
     private let rates: [Double] = [0.75, 1.0, 1.25, 1.5, 2.0]
 
@@ -340,12 +342,16 @@ struct PlayerView: View {
             if let error = useVLC ? vlcController.errorText : controller.errorText {
                 errorOverlay(error)
             }
-            if (useVLC ? vlcController.isReady : controller.isReady), !controller.episodes.isEmpty {
+            if !isLocked, (useVLC ? vlcController.isReady : controller.isReady), !controller.episodes.isEmpty {
                 episodeBar
+            }
+            if isLocked {
+                lockedOverlay
             }
         }
         .navigationTitle(video.name + " " + episode.name)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(isLocked)
         .toolbar(content: playerToolbar)
         .onAppear {
             reloadCurrent()
@@ -377,7 +383,7 @@ struct PlayerView: View {
             )
         }
         .onLongPressGesture(minimumDuration: 0.5, maximumDistance: 60, perform: {
-            guard modPrefs.longPressSpeed else { return }
+            guard modPrefs.longPressSpeed, !isLocked else { return }
             holdingSpeed = true
             applyRate(2.0)
         }, onPressingChanged: { pressing in
@@ -400,41 +406,82 @@ struct PlayerView: View {
 
     @ToolbarContentBuilder
     private func playerToolbar() -> some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
-            Menu {
-                ForEach(rates, id: \.self) { r in
-                    Button {
-                        applyRate(r)
-                    } label: {
-                        Text(String(format: "%.2gx", r) + (abs(r - activeRate) < 0.01 ? " ✓" : ""))
-                    }
-                }
-                Divider()
-                Menu("播放内核") {
-                    ForEach(PlaybackEngine.allCases) { e in
+        if !isLocked {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Menu {
+                    ForEach(rates, id: \.self) { r in
                         Button {
-                            appState.setPlaybackEngine(e)
-                            reloadCurrent()
+                            applyRate(r)
                         } label: {
-                            Text(e.displayName + (e == appState.playbackEngine ? " ✓" : ""))
+                            Text(String(format: "%.2gx", r) + (abs(r - activeRate) < 0.01 ? " ✓" : ""))
                         }
                     }
-                }
-                Button {
-                    showingTracks = true
+                    Divider()
+                    Menu("播放内核") {
+                        ForEach(PlaybackEngine.allCases) { e in
+                            Button {
+                                appState.setPlaybackEngine(e)
+                                reloadCurrent()
+                            } label: {
+                                Text(e.displayName + (e == appState.playbackEngine ? " ✓" : ""))
+                            }
+                        }
+                    }
+                    Button {
+                        showingTracks = true
+                    } label: {
+                        Text("字幕 / 音轨")
+                    }
+                    Button {
+                        danmakuEnabled.toggle()
+                        DanmakuSettings.enabled = danmakuEnabled
+                    } label: {
+                        Text("弹幕：" + (danmakuEnabled ? "开（\(danmakuComments.count) 条）" : "关"))
+                    }
+                    Button("加载弹幕…") { showingDanmakuImport = true }
+                    Button("播放信息") { showingInfo = true }
+                    Divider()
+                    Button {
+                        isLocked = true
+                    } label: {
+                        Label("锁定播放器", systemImage: "lock.fill")
+                    }
                 } label: {
-                    Text("字幕 / 音轨")
+                    Text(String(format: "%.2gx", activeRate))
                 }
-                Button {
-                    danmakuEnabled.toggle()
-                    DanmakuSettings.enabled = danmakuEnabled
-                } label: {
-                    Text("弹幕：" + (danmakuEnabled ? "开（\(danmakuComments.count) 条）" : "关"))
+            }
+        }
+    }
+
+    /// 锁定态：一层透明遮罩拦截所有触摸，只保留「解锁」按钮。
+    private var lockedOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.001)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture {}
+            VStack {
+                HStack {
+                    Spacer()
+                    Button {
+                        isLocked = false
+                    } label: {
+                        Label("解锁", systemImage: "lock.open.fill")
+                            .font(.footnote.bold())
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(Color.black.opacity(0.6))
+                            .foregroundStyle(.white)
+                            .clipShape(Capsule())
+                    }
+                    .padding(.trailing, 16)
+                    .padding(.top, 10)
                 }
-                Button("加载弹幕…") { showingDanmakuImport = true }
-                Button("播放信息") { showingInfo = true }
-            } label: {
-                Text(String(format: "%.2gx", activeRate))
+                Spacer()
+                Text("已锁定 · 点击右上角解锁")
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .padding(.bottom, 16)
             }
         }
     }

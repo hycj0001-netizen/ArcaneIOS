@@ -147,16 +147,29 @@ final class AppState: ObservableObject {
     func recordWatch(video: CmsVideo, episode: CmsEpisode) {
         history.removeAll { $0.episode.url == episode.url }
         history.insert(WatchHistoryItem(video: video, episode: episode, watchedAt: Date()), at: 0)
-        if history.count > 100 {
-            history = Array(history.prefix(100))
-        }
-        if let data = try? JSONEncoder().encode(history) {
-            UserDefaults.standard.set(data, forKey: historyKey)
-        }
+        // 历史上限取自「界面与功能」设置（50/100/200 条）
+        history = HistoryTools.truncate(history, limit: ModPrefs.shared.historyLimit)
+        saveHistory()
     }
 
     func removeHistory(at offsets: IndexSet) {
         history.remove(atOffsets: offsets)
+        saveHistory()
+    }
+
+    /// 清空全部观看历史（对应「删除观看记录 / 清空」）。
+    func clearHistory() {
+        history = []
+        saveHistory()
+    }
+
+    /// 清空未收藏的历史记录（收藏中的影片记录保留，对应 `WatchLibraryScreensKt`）。
+    func clearUnfavoritedHistory() {
+        history = HistoryTools.removingUnfavorited(history, favorites: favorites)
+        saveHistory()
+    }
+
+    private func saveHistory() {
         if let data = try? JSONEncoder().encode(history) {
             UserDefaults.standard.set(data, forKey: historyKey)
         }
