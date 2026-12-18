@@ -35,6 +35,14 @@ struct ModSettingsView: View {
                 Toggle("详情页下滑小窗播放", isOn: $modPrefs.detailPullPlay)
                 Toggle("长按画面 2 倍速", isOn: $modPrefs.longPressSpeed)
                 Toggle("预加载", isOn: $modPrefs.preloadEnabled)
+                Toggle("播完自动下一集", isOn: $modPrefs.autoNextEpisode)
+                Stepper("跳过片头：\(modPrefs.skipIntroSeconds) 秒", value: $modPrefs.skipIntroSeconds, in: 0...600, step: 5)
+                Stepper("跳过片尾：\(modPrefs.skipOutroSeconds) 秒", value: $modPrefs.skipOutroSeconds, in: 0...600, step: 5)
+                Picker("画面比例", selection: $modPrefs.aspectMode) {
+                    ForEach(AspectMode.allCases) { m in
+                        Text(m.displayName).tag(m.rawValue)
+                    }
+                }
             }
             Section("搜索") {
                 Toggle("默认精确搜索", isOn: $modPrefs.exactSearch)

@@ -29,6 +29,7 @@ $sources = @(
   (Join-Path $root 'Sources\Models\EpgModels.swift'),
   (Join-Path $root 'Sources\Models\PlaybackTrackModels.swift'),
   (Join-Path $root 'Sources\Models\TrackingModels.swift'),
+  (Join-Path $root 'Sources\Models\PlaybackTools.swift'),
   (Join-Path $root 'Sources\Services\CmsParser.swift'),
   (Join-Path $root 'Sources\Services\CmsClient.swift'),
   (Join-Path $root 'Sources\Services\SubscriptionLoader.swift'),

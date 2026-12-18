@@ -25,6 +25,14 @@ final class ModPrefs: ObservableObject {
     @Published var homeHeroHeightPercent: Double { didSet { save("home_hero_height_percent", homeHeroHeightPercent) } }
     /// 观看历史上限。
     @Published var historyLimit: Int { didSet { save("history_limit", historyLimit) } }
+    /// 播完自动下一集。
+    @Published var autoNextEpisode: Bool { didSet { save("auto_next_episode", autoNextEpisode) } }
+    /// 跳过片头秒数（0 表示不跳过）。
+    @Published var skipIntroSeconds: Int { didSet { save("skip_intro_seconds", skipIntroSeconds) } }
+    /// 跳过片尾秒数（0 表示不跳过）。
+    @Published var skipOutroSeconds: Int { didSet { save("skip_outro_seconds", skipOutroSeconds) } }
+    /// 画面比例（fit/fill/stretch）。
+    @Published var aspectMode: String { didSet { save("aspect_mode", aspectMode) } }
 
     private init() {
         let d = UserDefaults.standard
@@ -40,6 +48,14 @@ final class ModPrefs: ObservableObject {
         homeHeroHeightPercent = h > 0 ? h : 42
         let hl = d.integer(forKey: "arcane.mod.history_limit")
         historyLimit = hl > 0 ? hl : 100
+        if d.object(forKey: "arcane.mod.auto_next_episode") != nil {
+            autoNextEpisode = d.bool(forKey: "arcane.mod.auto_next_episode")
+        } else {
+            autoNextEpisode = true
+        }
+        skipIntroSeconds = max(0, d.integer(forKey: "arcane.mod.skip_intro_seconds"))
+        skipOutroSeconds = max(0, d.integer(forKey: "arcane.mod.skip_outro_seconds"))
+        aspectMode = d.string(forKey: "arcane.mod.aspect_mode") ?? AspectMode.fit.rawValue
     }
 
     private func save(_ key: String, _ value: Any) {

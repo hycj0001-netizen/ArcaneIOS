@@ -10,7 +10,7 @@
 | 首页（轮播、推荐、历史观看、追剧、搜索站源） | `HomeScreenKt`（1600 KB） | `HomeView`：站点横条/最新/分类/网格/下拉刷新 | 🟡 缺轮播、历史观看模块、追剧模块、搜索站源入口 |
 | 搜索（聚合、搜索历史、热搜、置顶来源、并发数、网格/列表切换） | `BrowseScreensKt`、`SearchPages`、`SearchGroup` | `SearchView` 聚合搜索 | 🟡 缺搜索历史、热搜、置顶来源、并发数、视图切换 |
 | 详情（简介展开/收起、选集、换线、同片其它站源、TMDB 季/演员、猜你喜欢） | `DetailAndPersonKt`、`DetailEpisodesKt`、`DetailPage` | `DetailView` | 🟡 缺简介展开、选集倒序/跳转、其它站源搜索、猜你喜欢、演员 |
-| 播放器（内核切换、线路、选集、字幕、音轨、倍速、画中画、投屏、锁屏、跳过片头片尾、屏幕比例、长按倍速、弹幕） | `PlayerScreenKt`（3345 KB） | `PlayerView`（AVPlayer + VLC） | 🟡 有内核切换/倍速/选集/画中画/AirPlay；缺字幕/音轨菜单、锁屏、跳片头片尾、比例、长按倍速、弹幕 |
+| 播放器（内核切换、线路、选集、字幕、音轨、倍速、画中画、投屏、锁屏、跳过片头片尾、屏幕比例、长按倍速、弹幕） | `PlayerScreenKt`（3345 KB） | `PlayerView`（AVPlayer + VLC） | 🟡 有内核切换/倍速/选集/画中画/AirPlay/字幕音轨选择/长按倍速/播放信息/自动下一集/跳过片头片尾/画面比例；缺锁屏、弹幕、投屏控制 |
 | 直播（直播订阅、分组、节目单、咪咕、刷新、搜索直播源） | `LiveScreensKt`、`LiveView` | `LiveView` M3U/TXT 播放 + `EpgSheet` 节目单 + `LiveManagementView` 直播订阅管理 | 🟡 节目单、自定义直播订阅（URL/本地/M3U/TXT 文本）已做；缺分组解锁、直播源搜索、咪咕 |
 | 我的（观看活动、最近观看、追剧、日历、类型分布、刷剧 TOP3、观看时长统计） | `ProfileScreenKt`、`WatchLibraryScreensKt` | `MineView` + `WatchStatsView` | 🟡 观看活动统计已做（总数/今日/7天/本月/电影剧集/TOP3/类型分布）；缺追剧日历、观看时长 |
 | 设置/资料库（订阅、站源管理、播放设置、显示、缓存、备份恢复、TMDB、弹幕 API、Python 源、网页主页、主题、日志） | `LibraryScreensKt`（235 条文案） | `MineView` + `ModSettingsView` + `BackupView` | 🟡 有订阅/站点/内核/主题/备份恢复(JSON)；缺缓存、TMDB、弹幕 API、网页主页、日志 |
@@ -38,7 +38,7 @@
 | `MediaLibrary` / `MediaLibraryPosterFill` | 媒体库与海报填充 | ⬜ |
 | `PosterMode` / `PosterPetal` / `PosterCaptionFix` / `HeroHeight` / `HeroText` | 海报模式、海报花瓣、标题修复、首页高度与文字 | ⬜ |
 | `PureSwipe` | 纯滑动选集（`pure_swipe_episodes`） | ⬜ |
-| `PreloadSettings` / `ImageGuard` | 预加载设置（`preload_master`）、图片保护 | ⬜ |
+| `PreloadSettings` / `ImageGuard` | 预加载设置（`preload_master`）、图片保护 | 🟡 设置项与偏好已接（预加载开关/选集模式/长按倍速/自动下一集/跳片头尾/比例）；缺实际预加载与图片保护 |
 | `ThemeUtil` / `AnimStyle` / `NavFade` / `ExitSmooth` | 主题、动画样式、导航淡入淡出、平滑退出 | 🟡 4 套主题（黑曜石/浅色/冰白/炫彩）与主题色/背景已接入；动画未做 |
 | `BadgeSeed` / `BadgeEdit` / `BadgeLabel` / `BadgeMod` | 徽章系统（种子、编辑、标签） | ✅ 7 个内置徽章规则 + 自定义添加/删除/恢复默认 + 影片卡片叠加 |
 | `AppCustom` | 自定义应用名/图标（`custom_app_name`/`custom_app_icon`） | ⬜ |

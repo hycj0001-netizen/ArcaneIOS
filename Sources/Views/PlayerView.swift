@@ -25,6 +25,16 @@ final class PlayerController: ObservableObject {
     private var currentEpisode: CmsEpisode?
     private var currentVideo: CmsVideo?
 
+    // 播放增强（来自 ModPrefs）
+    var autoNextEnabled = true
+    var skipIntroSeconds: Double = 0
+    var skipOutroSeconds: Double = 0
+    /// 自动切到下一集后回调（供上层记录观看历史）。
+    var onAutoNext: ((CmsEpisode) -> Void)?
+    private var didSkipIntro = false
+    private var didSkipOutro = false
+    private var endObserver: NSObjectProtocol?
+
     init() {
         player.automaticallyWaitsToMinimizeStalling = true
     }
@@ -48,6 +58,8 @@ final class PlayerController: ObservableObject {
         pendingSeek = nil
         currentTime = 0
         duration = 0
+        didSkipIntro = false
+        didSkipOutro = false
 
         let raw = episode.url.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalized = raw.hasPrefix("//") ? "https:" + raw : raw
@@ -66,6 +78,10 @@ final class PlayerController: ObservableObject {
 
         let item = AVPlayerItem(url: url)
         let key = currentKey
+        // 播完自动下一集：监听当前条目的播放结束通知
+        endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
+            self?.handleItemEnded()
+        }
         statusCancellable = item.publisher(for: \.status)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] status in
@@ -95,11 +111,35 @@ final class PlayerController: ObservableObject {
                 self.currentTime = t
                 if d.isFinite && d > 0 { self.duration = d }
             }
+            // 跳过片头
+            if PlaybackTools.shouldSkipIntro(current: t, introSeconds: self.skipIntroSeconds, alreadySkipped: self.didSkipIntro) {
+                self.didSkipIntro = true
+                let target = CMTime(seconds: self.skipIntroSeconds, preferredTimescale: 600)
+                self.player.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
+                return
+            }
+            // 跳过片尾：跳到结尾，触发结束通知（自动下一集）
+            if PlaybackTools.shouldSkipOutro(current: t, duration: d, outroSeconds: self.skipOutroSeconds, alreadySkipped: self.didSkipOutro) {
+                self.didSkipOutro = true
+                if let dur = self.player.currentItem?.duration, dur.isNumeric {
+                    self.player.seek(to: dur, toleranceBefore: .zero, toleranceAfter: .zero)
+                }
+                return
+            }
             if t.isFinite && t > 1 && t < 200000 {
                 if d.isFinite && d > 30 && t > d - 5 { return }
                 UserDefaults.standard.set(t, forKey: key)
             }
         }
+    }
+
+    /// 当前条目播放结束：自动切到下一集（受自动下一集开关控制）。
+    private func handleItemEnded() {
+        guard autoNextEnabled, hasNextEpisode else { return }
+        let keepRate = rate
+        playNextEpisode()
+        setRate(keepRate)
+        if let ep = currentEpisode { onAutoNext?(ep) }
     }
 
     func playNextEpisode() {
@@ -202,6 +242,10 @@ final class PlayerController: ObservableObject {
         if let obs = timeObserver {
             player.removeTimeObserver(obs)
             timeObserver = nil
+        }
+        if let obs = endObserver {
+            NotificationCenter.default.removeObserver(obs)
+            endObserver = nil
         }
         statusCancellable?.cancel()
         statusCancellable = nil
@@ -337,7 +381,7 @@ struct PlayerView: View {
             VLCPlayerView(controller: vlcController)
                 .ignoresSafeArea()
         } else {
-            AVPlayerViewControllerRepresentable(player: controller.player)
+            AVPlayerViewControllerRepresentable(player: controller.player, aspectMode: AspectMode.from(modPrefs.aspectMode))
                 .ignoresSafeArea()
         }
     }
@@ -384,6 +428,13 @@ struct PlayerView: View {
     private func reloadCurrent() {
         let idx = video.episodes.firstIndex(where: { $0.contains(episode) }) ?? 0
         appState.recordWatch(video: video, episode: episode)
+        // 把 mod 偏好同步给播放控制器
+        controller.autoNextEnabled = modPrefs.autoNextEpisode
+        controller.skipIntroSeconds = Double(modPrefs.skipIntroSeconds)
+        controller.skipOutroSeconds = Double(modPrefs.skipOutroSeconds)
+        controller.onAutoNext = { ep in
+            appState.recordWatch(video: video, episode: ep)
+        }
         controller.stop()
         vlcController.stop()
         if useVLC {
@@ -569,6 +620,15 @@ struct PlayerInfoSheet: View {
 /// AVPlayerViewController 的 SwiftUI 包装（保留原生控制界面）。
 struct AVPlayerViewControllerRepresentable: UIViewControllerRepresentable {
     let player: AVPlayer
+    var aspectMode: AspectMode = .fit
+
+    private func gravity(for mode: AspectMode) -> AVLayerVideoGravity {
+        switch mode {
+        case .fit: return .resizeAspect
+        case .fill: return .resizeAspectFill
+        case .stretch: return .resize
+        }
+    }
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
         let vc = AVPlayerViewController()
@@ -577,12 +637,17 @@ struct AVPlayerViewControllerRepresentable: UIViewControllerRepresentable {
         vc.allowsPictureInPicturePlayback = true
         vc.updatesNowPlayingInfoCenter = true
         vc.entersFullScreenWhenPlaybackBegins = false
+        vc.videoGravity = gravity(for: aspectMode)
         return vc
     }
 
     func updateUIViewController(_ uiViewController: AVPlayerViewController, context: Context) {
         if uiViewController.player !== player {
             uiViewController.player = player
+        }
+        let g = gravity(for: aspectMode)
+        if uiViewController.videoGravity != g {
+            uiViewController.videoGravity = g
         }
     }
 }

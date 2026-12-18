@@ -79,6 +79,7 @@ jobs:
             Sources/Models/EpgModels.swift \
             Sources/Models/PlaybackTrackModels.swift \
             Sources/Models/TrackingModels.swift \
+            Sources/Models/PlaybackTools.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \
