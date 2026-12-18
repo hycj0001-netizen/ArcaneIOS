@@ -19,6 +19,7 @@ swiftc -swift-version 5 -O -o "$OUT" \
   "$ROOT/Sources/Models/PlaybackTrackModels.swift" \
   "$ROOT/Sources/Models/TrackingModels.swift" \
   "$ROOT/Sources/Models/PlaybackTools.swift" \
+  "$ROOT/Sources/Models/DanmakuModels.swift" \
   "$ROOT/Sources/Services/CmsParser.swift" \
   "$ROOT/Sources/Services/CmsClient.swift" \
   "$ROOT/Sources/Services/SubscriptionLoader.swift" \

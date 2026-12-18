@@ -290,6 +290,11 @@ struct PlayerView: View {
     @StateObject private var vlcController = VLCPlayerController()
     @State private var showingInfo = false
     @State private var showingTracks = false
+    @State private var danmakuComments: [DanmakuComment] = []
+    @State private var showingDanmakuImport = false
+    @State private var danmakuInput = ""
+    @State private var danmakuError: String?
+    @AppStorage("arcane.danmaku.enabled") private var danmakuEnabled = false
     @State private var holdingSpeed = false
 
     private let rates: [Double] = [0.75, 1.0, 1.25, 1.5, 2.0]
@@ -328,6 +333,10 @@ struct PlayerView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             playerSurface
+            if danmakuEnabled, !danmakuComments.isEmpty, !useVLC {
+                DanmakuOverlayView(player: controller.player, comments: danmakuComments)
+                    .ignoresSafeArea()
+            }
             if let error = useVLC ? vlcController.errorText : controller.errorText {
                 errorOverlay(error)
             }
@@ -351,6 +360,9 @@ struct PlayerView: View {
                 subtitles: controller.tracks.filter { $0.kind == .subtitle },
                 audios: controller.tracks.filter { $0.kind == .audio }
             )
+        }
+        .sheet(isPresented: $showingDanmakuImport) {
+            DanmakuImportSheet(input: $danmakuInput, errorText: danmakuError, count: danmakuComments.count, onImport: importDanmaku)
         }
         .sheet(isPresented: $showingInfo) {
             PlayerInfoSheet(
@@ -413,6 +425,13 @@ struct PlayerView: View {
                 } label: {
                     Text("字幕 / 音轨")
                 }
+                Button {
+                    danmakuEnabled.toggle()
+                    DanmakuSettings.enabled = danmakuEnabled
+                } label: {
+                    Text("弹幕：" + (danmakuEnabled ? "开（\(danmakuComments.count) 条）" : "关"))
+                }
+                Button("加载弹幕…") { showingDanmakuImport = true }
                 Button("播放信息") { showingInfo = true }
             } label: {
                 Text(String(format: "%.2gx", activeRate))
@@ -423,6 +442,19 @@ struct PlayerView: View {
     private func applyRate(_ r: Double) {
         controller.setRate(r)
         vlcController.setRate(r)
+    }
+
+    private func importDanmaku() {
+        let parsed = DanmakuParser.parse(danmakuInput)
+        if parsed.isEmpty {
+            danmakuError = "没有解析出弹幕（支持 B 站 XML 或 JSON 数组）"
+            return
+        }
+        danmakuComments = parsed
+        danmakuError = nil
+        danmakuEnabled = true
+        DanmakuSettings.enabled = true
+        showingDanmakuImport = false
     }
 
     private func reloadCurrent() {

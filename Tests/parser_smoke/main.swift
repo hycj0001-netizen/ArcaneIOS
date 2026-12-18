@@ -333,5 +333,32 @@ check(PlaybackTools.resumePosition(saved: 2, duration: 1500) == nil, "过小进�
 check(PlaybackTools.formatDuration(125) == "02:05" && PlaybackTools.formatDuration(3725) == "1:02:05", "时长格式化")
 check(AspectMode.from("fill") == .fill && AspectMode.from("bogus") == .fit && AspectMode.allCases.count == 3, "画面比例解析")
 
+// 25. 弹幕解析（DanmakuParser）
+let dmXML = """
+<?xml version="1.0" encoding="UTF-8"?><i>
+<d p="12.5,1,25,16777215,1700000000,0,abc,1">前方高能</d>
+<d p="3.2,5,18,16711680,1700000001,0,def,2">顶部弹幕 &amp; 测试</d>
+<d p="20,4,25,255,1700000002,0,ghi,3">底部弹幕</d>
+<d p="bad">忽略</d>
+</i>
+"""
+let dm = DanmakuParser.parse(dmXML)
+check(dm.count == 3, "XML 弹幕条数（忽略非法条目）")
+check(dm[0].time == 3.2 && dm[0].mode == 5 && dm[0].text == "顶部弹幕 & 测试", "XML 弹幕按时间排序与实体解码")
+check(dm[1].time == 12.5 && dm[1].color == 16777215 && dm[1].mode == 1 && dm[1].fontSize == 25, "XML 弹幕字段解析")
+check(dm[2].color == 255 && dm[2].isBottom && dm[2].text == "底部弹幕", "底部弹幕与颜色")
+check(DanmakuParser.active(dm, at: 5.0).count == 1, "当前时刻活动弹幕数量")
+check(DanmakuParser.active(dm, at: 13.0).contains { $0.text == "前方高能" }, "滚动弹幕存活窗口内显示")
+check(!DanmakuParser.active(dm, at: 25.0).contains { $0.text == "前方高能" }, "超出存活窗口不显示")
+check(DanmakuParser.progress(dm[1], at: 16.5, window: 8.0) == 0.5, "弹幕进度 50%")
+let dmJSON = """
+[{"time":1,"mode":1,"color":"#00FF00","text":"JSON弹幕"},{"time":2,"text":"默认颜色"}]
+"""
+let dj = DanmakuParser.parseJSON(dmJSON)
+check(dj.count == 2 && dj[0].color == 0x00FF00 && dj[0].text == "JSON弹幕", "JSON 弹幕解析与十六进制颜色")
+check(dj[1].color == 0xFFFFFF && dj[1].mode == 1, "JSON 弹幕默认颜色与模式")
+check(DanmakuParser.parse("  " + dmJSON + "  ").count == 2, "自动识别 JSON 格式")
+check(DanmakuParser.parse("no danmaku").isEmpty, "非法弹幕文本返回空")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

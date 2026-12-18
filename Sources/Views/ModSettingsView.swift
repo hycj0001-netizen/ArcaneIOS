@@ -3,9 +3,29 @@ import SwiftUI
 /// mod 层偏好设置页（对应 `ModPrefs` + `LibraryScreensKt` 的「界面和功能」「播放设置」）。
 struct ModSettingsView: View {
     @EnvironmentObject private var modPrefs: ModPrefs
+    @AppStorage(DanmakuSettings.opacityKey) private var danmakuOpacity: Double = 0.9
+    @AppStorage(DanmakuSettings.speedKey) private var danmakuWindow: Double = 8.0
+    @AppStorage(DanmakuSettings.scaleKey) private var danmakuScale: Double = 1.0
 
     var body: some View {
         List {
+            Section("弹幕显示（播放页菜单加载弹幕后生效）") {
+                HStack {
+                    Text("不透明度")
+                    Slider(value: $danmakuOpacity, in: 0.2...1.0)
+                    Text("\(Int(danmakuOpacity * 100))%").font(.caption).foregroundStyle(.secondary).frame(width: 42, alignment: .trailing)
+                }
+                HStack {
+                    Text("滚动时长")
+                    Slider(value: $danmakuWindow, in: 4...14, step: 1)
+                    Text("\(Int(danmakuWindow)) 秒").font(.caption).foregroundStyle(.secondary).frame(width: 42, alignment: .trailing)
+                }
+                HStack {
+                    Text("字号缩放")
+                    Slider(value: $danmakuScale, in: 0.6...1.6, step: 0.1)
+                    Text(String(format: "%.1fx", danmakuScale)).font(.caption).foregroundStyle(.secondary).frame(width: 42, alignment: .trailing)
+                }
+            }
             Section("界面") {
                 Picker("主题", selection: $modPrefs.globalTheme) {
                     ForEach(ArcaneTheme.allCases) { t in
