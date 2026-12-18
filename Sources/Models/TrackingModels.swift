@@ -76,6 +76,36 @@ enum TrackingTools {
     }
 }
 
+/// 追剧日历纯逻辑（对应 `WatchLibraryScreensKt` 的「播出日历 / 最近优先 / 最早优先」）。
+enum TrackingCalendarTools {
+    /// 按最后检查日期分组，返回按日期排序的分组（newestFirst 为 true 时最近在前）。
+    static func groupByDay(_ entries: [TrackedShow], newestFirst: Bool = true, calendar: Calendar = .current) -> [(day: Date, entries: [TrackedShow])] {
+        var buckets: [Date: [TrackedShow]] = [:]
+        for e in entries {
+            let day = calendar.startOfDay(for: e.lastCheckedAt)
+            buckets[day, default: []].append(e)
+        }
+        let days = buckets.keys.sorted { newestFirst ? $0 > $1 : $0 < $1 }
+        return days.map { ($0, buckets[$0] ?? []) }
+    }
+
+    /// 只保留有更新的条目。
+    static func updatedOnly(_ entries: [TrackedShow]) -> [TrackedShow] {
+        entries.filter { $0.hasUpdate }
+    }
+
+    /// 日期标题：今天 / 昨天 / M月d日。
+    static func dayTitle(_ day: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+        let today = calendar.startOfDay(for: now)
+        if day == today { return "今天" }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: today), day == yesterday { return "昨天" }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "zh_CN")
+        f.dateFormat = "M月d日"
+        return f.string(from: day)
+    }
+}
+
 /// 追剧持久化（UserDefaults JSON）。
 enum TrackingStore {
     static let key = "arcane.trackedShows.v1"

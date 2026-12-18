@@ -394,5 +394,20 @@ check(DanmakuTools.apiURL(template: "   ", name: "x", episode: "第1集") == nil
 check(DanmakuTools.apiURL(template: "ftp://host/api?name={name}", name: "x", episode: "第1集") == nil, "非 HTTP(S) 模板返回 nil")
 check(DanmakuTools.apiURL(template: "not a url", name: "x", episode: "第1集") == nil, "非法模板返回 nil")
 
+// 28. 追剧日历（TrackingCalendarTools）
+let tA = TrackingTools.makeEntry(video: mkVideo("剧A", remark: "更新至3集", episodes: 3), now: now)
+let tB = TrackingTools.makeEntry(video: mkVideo("剧B", remark: "更新至5集", episodes: 5), now: now.addingTimeInterval(-86400 * 2))
+let tC = TrackingTools.refreshed(entry: tA, latest: mkVideo("剧A", remark: "更新至4集", episodes: 4), now: now)
+let grouped = TrackingCalendarTools.groupByDay([tA, tB, tC], newestFirst: true, calendar: cal)
+check(grouped.count == 2, "追剧按日期分组")
+check(grouped.first?.entries.count == 2, "同一天条目合并")
+check(grouped.first!.day > grouped.last!.day, "最近优先排序")
+let oldest = TrackingCalendarTools.groupByDay([tA, tB, tC], newestFirst: false, calendar: cal)
+check(oldest.first!.day < oldest.last!.day, "最早优先排序")
+check(TrackingCalendarTools.updatedOnly([tA, tC]).map { $0.video.name } == ["剧A"], "只看有更新的追剧")
+check(TrackingCalendarTools.dayTitle(cal.startOfDay(for: now), now: now, calendar: cal) == "今天", "日期标题：今天")
+check(TrackingCalendarTools.dayTitle(cal.date(byAdding: .day, value: -1, to: cal.startOfDay(for: now))!, now: now, calendar: cal) == "昨天", "日期标题：昨天")
+check(TrackingCalendarTools.groupByDay([], newestFirst: true, calendar: cal).isEmpty, "空追剧分组为空")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

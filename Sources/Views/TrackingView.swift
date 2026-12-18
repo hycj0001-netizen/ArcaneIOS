@@ -58,6 +58,13 @@ struct TrackingView: View {
         .navigationTitle("我的追剧")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
+                NavigationLink {
+                    TrackingCalendarView()
+                } label: {
+                    Image(systemName: "calendar")
+                }
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
                     Task { await appState.refreshTracking() }
                 } label: {
