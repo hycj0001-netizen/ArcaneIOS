@@ -437,5 +437,37 @@ check(CacheTools.formatBytes(0) == "0 B" && CacheTools.formatBytes(512) == "512 
 check(CacheTools.formatBytes(2048) == "2.0 KB" && CacheTools.formatBytes(5 * 1024 * 1024) == "5.00 MB", "字节格式化（KB/MB）")
 check(CacheTools.formatBytes(2 * 1024 * 1024 * 1024) == "2.00 GB", "字节格式化（GB）")
 
+// 31. 首页推荐排序（HomeRecommendTools）
+func mkRec(_ name: String, remark: String, year: String) -> CmsVideo {
+    CmsVideo(id: name, name: name, pic: "", remark: remark, year: year, typeName: "", area: "", lang: "", actor: "", director: "", content: "", playFrom: [], episodes: [], siteKey: "s")
+}
+let rA = mkRec("Bravo", remark: "更新至5集", year: "2024")
+let rB = mkRec("alpha", remark: "全30集", year: "2020")
+let rC = mkRec("Charlie", remark: "", year: "2026")
+let rv = [rA, rB, rC]
+check(HomeRecommendTools.sort(rv, by: .source).map { $0.name } == ["Bravo", "alpha", "Charlie"], "默认顺序不变")
+check(HomeRecommendTools.sort(rv, by: .nameAsc).map { $0.name } == ["alpha", "Bravo", "Charlie"], "按名称排序")
+check(HomeRecommendTools.sort(rv, by: .yearDesc).map { $0.year } == ["2026", "2024", "2020"], "按年份新到旧")
+check(HomeRecommendTools.sort(rv, by: .remark).map { $0.name } == ["alpha", "Bravo", "Charlie"], "更新优先排序")
+check(HomeRecommendTools.remarkRank("更新至12集") == 12 && HomeRecommendTools.remarkRank("全集") == 100000 && HomeRecommendTools.remarkRank("") == 0, "备注权重")
+check(HomeRecommendTools.filter(rv, keyword: "br").map { $0.name } == ["Bravo"], "名称关键字过滤")
+check(HomeRecommendTools.filter(rv, keyword: " ").count == 3, "空关键字返回全部")
+check(HomeSortOrder.from("bogus") == .source && HomeSortOrder.allCases.count == 4, "排序枚举解析")
+
+// 32. 运行日志（LogTools）
+let logDate = Date(timeIntervalSince1970: 1_800_000_000)
+var logList: [LogEntry] = []
+logList = LogTools.adding(LogEntry(date: logDate, level: "INFO", message: "第一条"), to: logList)
+logList = LogTools.adding(LogEntry(date: logDate, level: "ERROR", message: "第二条"), to: logList)
+check(logList.count == 2 && logList.first?.message == "第二条" && logList.last?.message == "第一条", "日志追加到最前")
+var bigLogs: [LogEntry] = []
+for i in 0..<10 { bigLogs = LogTools.adding(LogEntry(date: logDate, level: "INFO", message: "m\(i)"), to: bigLogs, limit: 5) }
+check(bigLogs.count == 5 && bigLogs.first?.message == "m9" && bigLogs.last?.message == "m5", "日志按上限截断保留最新")
+let exported = LogTools.exportText(logList)
+check(exported.contains("[ERROR] 第二条") && exported.contains("[INFO] 第一条"), "日志导出文本包含级别与内容")
+check(exported.split(separator: "\n").count == 2, "日志导出每行一条")
+check(LogTools.trim(logList, limit: 0) == logList, "上限非法不截断")
+check(LogTools.exportText([]).isEmpty, "空日志导出为空字符串")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

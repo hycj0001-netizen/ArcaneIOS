@@ -49,6 +49,8 @@ final class AppState: ObservableObject {
     @Published var trackedShows: [TrackedShow] = []
     /// 观看时长记录（key = siteKey|videoId）。
     @Published var watchDurations: [String: WatchDurationRecord] = [:]
+    /// 运行日志（最新在前）。
+    @Published var logs: [LogEntry] = []
     @Published var trackingRefreshing: Bool = false
     @Published var trackingError: String?
 
@@ -130,6 +132,7 @@ final class AppState: ObservableObject {
         liveSubscriptions = LiveSubscriptionStore.load()
         trackedShows = TrackingStore.load()
         watchDurations = WatchDurationStore.load()
+        logs = LogStore.load()
         if let saved = UserDefaults.standard.stringArray(forKey: pinnedSearchSitesKey) {
             pinnedSearchSiteKeys = Set(saved)
         }
@@ -250,6 +253,19 @@ final class AppState: ObservableObject {
         if let data = try? JSONEncoder().encode(favorites) {
             UserDefaults.standard.set(data, forKey: favoritesKey)
         }
+    }
+
+    // MARK: - 运行日志
+
+    func log(_ level: String, _ message: String) {
+        let entry = LogEntry(level: level, message: message)
+        logs = LogTools.adding(entry, to: logs, limit: 500)
+        LogStore.save(logs)
+    }
+
+    func clearLogs() {
+        logs = []
+        LogStore.save(logs)
     }
 
     // MARK: - 观看时长
@@ -412,6 +428,7 @@ final class AppState: ObservableObject {
             guard activeSubscriptionID == sub.id else { return }
             config = cfg
             configState = .loaded
+            log("INFO", "已加载订阅「\(sub.name)」：站点 \(cfg.sites.count) 个（采集 \(cfg.cmsCount) / 爬虫 \(cfg.spiderCount)），直播源 \(cfg.lives.count) 个")
             resetLive()
             if let current = activeSiteKey, cfg.sites.contains(where: { $0.key == current && !$0.hide }) {
                 if let s = sites.first(where: { $0.key == current }) { await selectSite(s) }
@@ -423,7 +440,9 @@ final class AppState: ObservableObject {
             }
         } catch {
             guard activeSubscriptionID == sub.id else { return }
-            configState = .failed(CmsClient.friendly(error))
+            let msg = CmsClient.friendly(error)
+            configState = .failed(msg)
+            log("ERROR", "订阅「\(sub.name)」加载失败：\(msg)")
         }
     }
 
@@ -456,7 +475,9 @@ final class AppState: ObservableObject {
                 contentState = .loaded
             } catch {
                 guard activeSiteKey == site.key else { return }
-                contentState = .failed("爬虫源加载失败：\(CmsClient.friendly(error))")
+                let msg = CmsClient.friendly(error)
+                contentState = .failed("爬虫源加载失败：\(msg)")
+                log("ERROR", "爬虫源「\(site.name)」加载失败：\(msg)")
             }
             return
         }
@@ -478,7 +499,9 @@ final class AppState: ObservableObject {
             }
         } catch {
             guard activeSiteKey == site.key else { return }
-            contentState = .failed(CmsClient.friendly(error))
+            let msg = CmsClient.friendly(error)
+            contentState = .failed(msg)
+            log("ERROR", "站点「\(site.name)」加载失败：\(msg)")
         }
     }
 

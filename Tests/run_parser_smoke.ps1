@@ -34,6 +34,8 @@ $sources = @(
   (Join-Path $root 'Sources\Models\HistoryTools.swift'),
   (Join-Path $root 'Sources\Models\WatchDurationModels.swift'),
   (Join-Path $root 'Sources\Models\CacheTools.swift'),
+  (Join-Path $root 'Sources\Models\HomeRecommendModels.swift'),
+  (Join-Path $root 'Sources\Models\LogModels.swift'),
   (Join-Path $root 'Sources\Services\CmsParser.swift'),
   (Join-Path $root 'Sources\Services\CmsClient.swift'),
   (Join-Path $root 'Sources\Services\SubscriptionLoader.swift'),

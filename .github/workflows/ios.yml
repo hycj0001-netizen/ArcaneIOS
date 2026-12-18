@@ -84,6 +84,8 @@ jobs:
             Sources/Models/HistoryTools.swift \
             Sources/Models/WatchDurationModels.swift \
             Sources/Models/CacheTools.swift \
+            Sources/Models/HomeRecommendModels.swift \
+            Sources/Models/LogModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

@@ -3,12 +3,40 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var modPrefs: ModPrefs
+    @AppStorage("arcane.homeSortOrder") private var sortOrderRaw = HomeSortOrder.source.rawValue
+
+    private var sortOrder: HomeSortOrder { HomeSortOrder.from(sortOrderRaw) }
+
+    /// 首页展示列表（按排序偏好重排，不改变源站返回顺序本身）。
+    private var displayedVideos: [CmsVideo] {
+        HomeRecommendTools.sort(appState.videos, by: sortOrder)
+    }
 
     var body: some View {
         NavigationStack {
             content
                 .navigationTitle("首页")
                 .toolbar {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        NavigationLink {
+                            SiteSearchView()
+                        } label: {
+                            Image(systemName: "magnifyingglass")
+                        }
+                    }
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Menu {
+                            ForEach(HomeSortOrder.allCases) { order in
+                                Button {
+                                    sortOrderRaw = order.rawValue
+                                } label: {
+                                    Text(order.displayName + (order == sortOrder ? " ✓" : ""))
+                                }
+                            }
+                        } label: {
+                            Image(systemName: "arrow.up.arrow.down")
+                        }
+                    }
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Button {
                             appState.refreshConfig()
@@ -192,7 +220,7 @@ struct HomeView: View {
             homeTrackingStrip
             homeHistoryStrip
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 14) {
-                ForEach(appState.videos) { video in
+                ForEach(displayedVideos) { video in
                     if let site = appState.site(for: video.siteKey) {
                         NavigationLink {
                             DetailView(video: video, site: site)
@@ -228,7 +256,7 @@ struct HomeView: View {
     // MARK: - 首页轮播（Hero，对应 HomeScreenKt 轮播内容 / HeroHeight）
 
     @ViewBuilder private var homeHero: some View {
-        let items = Array(appState.videos.prefix(5))
+        let items = Array(displayedVideos.prefix(5))
         if items.count >= 2, let site = appState.activeSite {
             TabView {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in

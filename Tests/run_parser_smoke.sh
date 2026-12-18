@@ -23,6 +23,8 @@ swiftc -swift-version 5 -O -o "$OUT" \
   "$ROOT/Sources/Models/HistoryTools.swift" \
   "$ROOT/Sources/Models/WatchDurationModels.swift" \
   "$ROOT/Sources/Models/CacheTools.swift" \
+  "$ROOT/Sources/Models/HomeRecommendModels.swift" \
+  "$ROOT/Sources/Models/LogModels.swift" \
   "$ROOT/Sources/Services/CmsParser.swift" \
   "$ROOT/Sources/Services/CmsClient.swift" \
   "$ROOT/Sources/Services/SubscriptionLoader.swift" \

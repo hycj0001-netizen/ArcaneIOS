@@ -94,6 +94,11 @@ struct MineView: View {
                     } label: {
                         LabeledContent("缓存管理", value: "图片与临时缓存")
                     }
+                    NavigationLink {
+                        LogsView()
+                    } label: {
+                        LabeledContent("运行日志", value: "\(appState.logs.count) 条")
+                    }
                 }
 
                 Section("JS 爬虫运行时（M3）") {
