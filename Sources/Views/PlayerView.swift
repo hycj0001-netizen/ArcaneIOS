@@ -294,6 +294,8 @@ struct PlayerView: View {
     @State private var showingDanmakuImport = false
     @State private var danmakuInput = ""
     @State private var danmakuError: String?
+    @State private var danmakuLoading = false
+    @State private var danmakuMessage: String?
     @AppStorage("arcane.danmaku.enabled") private var danmakuEnabled = false
     @State private var holdingSpeed = false
     /// 播放器锁定（防误触，对应 `PlayerScreenKt` 的「锁定播放器 / 解锁播放器」）。
@@ -344,6 +346,26 @@ struct PlayerView: View {
             }
             if !isLocked, (useVLC ? vlcController.isReady : controller.isReady), !controller.episodes.isEmpty {
                 episodeBar
+            }
+            if let msg = danmakuMessage {
+                VStack {
+                    Spacer()
+                    Text(msg)
+                        .font(.caption)
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.black.opacity(0.7))
+                        .clipShape(Capsule())
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 110)
+                }
+                .allowsHitTesting(false)
+                .task(id: msg) {
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                    danmakuMessage = nil
+                }
             }
             if isLocked {
                 lockedOverlay
@@ -438,7 +460,10 @@ struct PlayerView: View {
                     } label: {
                         Text("弹幕：" + (danmakuEnabled ? "开（\(danmakuComments.count) 条）" : "关"))
                     }
-                    Button("加载弹幕…") { showingDanmakuImport = true }
+                    Button(danmakuLoading ? "正在加载弹幕…" : "从弹幕 API 加载") {
+                        Task { await loadDanmakuFromAPI() }
+                    }
+                    Button("加载弹幕…（粘贴）") { showingDanmakuImport = true }
                     Button("播放信息") { showingInfo = true }
                     Divider()
                     Button {
@@ -502,6 +527,41 @@ struct PlayerView: View {
         danmakuEnabled = true
         DanmakuSettings.enabled = true
         showingDanmakuImport = false
+    }
+
+    /// 从设置里的弹幕 API 模板拉取当前片名/集号的弹幕（对应弹幕 API 配置）。
+    @MainActor
+    private func loadDanmakuFromAPI() async {
+        guard !danmakuLoading else { return }
+        let template = DanmakuSettings.apiTemplate
+        guard let url = DanmakuTools.apiURL(template: template, name: video.name, episode: episode.name) else {
+            danmakuMessage = "请先在「界面与功能 → 弹幕显示」填写弹幕 API 模板地址（支持 {name} 与 {episode}）"
+            return
+        }
+        danmakuLoading = true
+        defer { danmakuLoading = false }
+        do {
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 20
+            req.setValue(CmsClient.userAgent, forHTTPHeaderField: "User-Agent")
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            if let http = resp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                danmakuMessage = "弹幕接口返回 HTTP \(http.statusCode)"
+                return
+            }
+            let text = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+            let parsed = DanmakuParser.parse(text)
+            if parsed.isEmpty {
+                danmakuMessage = "弹幕接口返回的内容无法解析（需要 XML 或 JSON）"
+                return
+            }
+            danmakuComments = parsed
+            danmakuEnabled = true
+            DanmakuSettings.enabled = true
+            danmakuMessage = "已加载 \(parsed.count) 条弹幕"
+        } catch {
+            danmakuMessage = "弹幕加载失败：\(CmsClient.friendly(error))"
+        }
     }
 
     private func reloadCurrent() {

@@ -373,5 +373,26 @@ let kept = HistoryTools.removingUnfavorited(hist3, favorites: [h1.video, h3.vide
 check(kept.map { $0.id } == ["u1", "u3"], "清空未收藏历史只保留收藏影片")
 check(HistoryTools.removingUnfavorited(hist3, favorites: []).isEmpty, "无收藏时全部清空")
 
+// 27. 在线弹幕 API 工具（DanmakuTools）
+check(DanmakuTools.episodeNumber(from: "第12集") == 12 && DanmakuTools.episodeNumber(from: "正片") == 1, "集名解析集号（回退第 1 集）")
+if let u = DanmakuTools.apiURL(template: "https://host/api?name={name}&episode={episode}", name: "三体 第一季", episode: "第5集") {
+    let items = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    check(items.first(where: { $0.name == "name" })?.value == "三体 第一季", "模板 {name} 占位符与 URL 编码")
+    check(items.first(where: { $0.name == "episode" })?.value == "5", "模板 {episode} 占位符")
+    check(u.host == "host" && u.path == "/api", "模板地址结构保留")
+} else {
+    check(false, "模板地址生成失败")
+}
+if let u2 = DanmakuTools.apiURL(template: "https://host/api?name={name}&episode={episode}", name: "A&B", episode: "EP03") {
+    let items = URLComponents(url: u2, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    check(items.first(where: { $0.name == "name" })?.value == "A&B", "片名中的 & 被正确编码")
+    check(items.first(where: { $0.name == "episode" })?.value == "3", "EP03 解析为第 3 集")
+} else {
+    check(false, "含 & 片名模板地址生成失败")
+}
+check(DanmakuTools.apiURL(template: "   ", name: "x", episode: "第1集") == nil, "空模板返回 nil")
+check(DanmakuTools.apiURL(template: "ftp://host/api?name={name}", name: "x", episode: "第1集") == nil, "非 HTTP(S) 模板返回 nil")
+check(DanmakuTools.apiURL(template: "not a url", name: "x", episode: "第1集") == nil, "非法模板返回 nil")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

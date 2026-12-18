@@ -6,6 +6,7 @@ struct ModSettingsView: View {
     @AppStorage(DanmakuSettings.opacityKey) private var danmakuOpacity: Double = 0.9
     @AppStorage(DanmakuSettings.speedKey) private var danmakuWindow: Double = 8.0
     @AppStorage(DanmakuSettings.scaleKey) private var danmakuScale: Double = 1.0
+    @AppStorage(DanmakuSettings.apiTemplateKey) private var danmakuTemplate: String = ""
 
     var body: some View {
         List {
@@ -25,6 +26,14 @@ struct ModSettingsView: View {
                     Slider(value: $danmakuScale, in: 0.6...1.6, step: 0.1)
                     Text(String(format: "%.1fx", danmakuScale)).font(.caption).foregroundStyle(.secondary).frame(width: 42, alignment: .trailing)
                 }
+                TextField("弹幕 API 模板，如 https://host/api?name={name}&episode={episode}", text: $danmakuTemplate)
+                    .font(.caption)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                Text("占位符：{name} 片名（自动 URL 编码）、{episode} 集号；接口需返回 B 站 XML 或 JSON 弹幕数组。播放页菜单「从弹幕 API 加载」使用。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             }
             Section("界面") {
                 Picker("主题", selection: $modPrefs.globalTheme) {

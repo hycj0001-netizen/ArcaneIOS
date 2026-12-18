@@ -103,12 +103,39 @@ enum DanmakuParser {
     }
 }
 
+/// 在线弹幕 API 工具（对应 `PlaybackDanmakuKt` 的弹幕 API 配置）。
+enum DanmakuTools {
+    /// 从集名解析集号，解析失败按第 1 集。
+    static func episodeNumber(from raw: String) -> Int {
+        EpisodeNameTools.number(from: raw) ?? 1
+    }
+
+    /// 根据模板生成弹幕请求地址：支持 `{name}`（片名）与 `{episode}`（集号）占位符。
+    static func apiURL(template: String, name: String, episode: String) -> URL? {
+        let t = template.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return nil }
+        let allowed = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&=?+"))
+        let encodedName = name.addingPercentEncoding(withAllowedCharacters: allowed) ?? name
+        var s = t.replacingOccurrences(of: "{name}", with: encodedName)
+        s = s.replacingOccurrences(of: "{episode}", with: String(episodeNumber(from: episode)))
+        guard let url = URL(string: s), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }
+        return url
+    }
+}
+
 /// 弹幕显示设置（UserDefaults）。
 enum DanmakuSettings {
     static let enabledKey = "arcane.danmaku.enabled"
     static let opacityKey = "arcane.danmaku.opacity"
     static let speedKey = "arcane.danmaku.window"
     static let scaleKey = "arcane.danmaku.scale"
+    static let apiTemplateKey = "arcane.danmaku.apiTemplate"
+
+    /// 弹幕 API 模板地址（例如 `https://host/api?name={name}&episode={episode}`）。
+    static var apiTemplate: String {
+        get { UserDefaults.standard.string(forKey: apiTemplateKey) ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: apiTemplateKey) }
+    }
 
     static var enabled: Bool {
         get { UserDefaults.standard.bool(forKey: enabledKey) }
