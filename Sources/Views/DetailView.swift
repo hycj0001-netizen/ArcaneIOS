@@ -106,6 +106,14 @@ struct DetailView: View {
         }
         ToolbarItem(placement: .navigationBarTrailing) {
             Button {
+                appState.toggleTrack(v)
+            } label: {
+                Image(systemName: appState.isTracked(v) ? "bell.fill" : "bell")
+                    .foregroundStyle(appState.isTracked(v) ? Color.orange : Color.primary)
+            }
+        }
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
                 if let firstEp = episodes.first {
                     downloads.enqueue(video: v, episode: firstEp)
                 }

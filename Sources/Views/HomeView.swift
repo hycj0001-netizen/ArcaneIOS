@@ -189,6 +189,7 @@ struct HomeView: View {
     private var videoGrid: some View {
         ScrollView {
             homeHero
+            homeTrackingStrip
             homeHistoryStrip
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 14) {
                 ForEach(appState.videos) { video in
@@ -266,6 +267,76 @@ struct HomeView: View {
 
     private var heroHeight: CGFloat {
         max(140, min(320, 320 * CGFloat(modPrefs.homeHeroHeightPercent / 100.0)))
+    }
+
+    // MARK: - 追剧模块（对应 HomeScreenKt 的「最近追剧 / 追剧模块」）
+
+    @ViewBuilder private var homeTrackingStrip: some View {
+        if !appState.trackedShows.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("最近追剧").font(.subheadline).fontWeight(.semibold)
+                    if appState.trackedUpdateCount > 0 {
+                        Text("\(appState.trackedUpdateCount)")
+                            .font(.caption2.bold())
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(Color.red)
+                            .clipShape(Capsule())
+                    }
+                    Spacer()
+                    Button {
+                        Task { await appState.refreshTracking() }
+                    } label: {
+                        if appState.trackingRefreshing { ProgressView() } else { Text("检查更新").font(.caption) }
+                    }
+                    .disabled(appState.trackingRefreshing)
+                    NavigationLink("更多") { TrackingView() }
+                        .font(.caption)
+                }
+                .padding(.horizontal, 12)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(appState.trackedShows.prefix(10)) { entry in
+                            if let site = appState.site(for: entry.video.siteKey) {
+                                NavigationLink {
+                                    DetailView(video: entry.video, site: site)
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        PosterImage(url: entry.video.pic, width: 96, height: 134)
+                                            .overlay(alignment: .topTrailing) {
+                                                if entry.hasUpdate {
+                                                    Text("更新")
+                                                        .font(.caption2.bold())
+                                                        .foregroundStyle(.white)
+                                                        .padding(.horizontal, 4)
+                                                        .padding(.vertical, 1)
+                                                        .background(Color.red)
+                                                        .clipShape(RoundedRectangle(cornerRadius: 3))
+                                                        .padding(3)
+                                                }
+                                            }
+                                        Text(entry.video.name)
+                                            .font(.caption2)
+                                            .lineLimit(1)
+                                            .frame(width: 96, alignment: .leading)
+                                        Text(TrackingTools.updateSummary(entry))
+                                            .font(.caption2)
+                                            .foregroundStyle(entry.hasUpdate ? Color.orange : .secondary)
+                                            .lineLimit(1)
+                                            .frame(width: 96, alignment: .leading)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                }
+            }
+            .padding(.bottom, 10)
+        }
     }
 
     // MARK: - 历史观看横条（对应 HomeScreenKt 的「历史观看」模块）

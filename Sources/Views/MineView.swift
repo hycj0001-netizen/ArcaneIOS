@@ -56,6 +56,11 @@ struct MineView: View {
                     } label: {
                         LabeledContent("我的收藏", value: "\(appState.favorites.count)")
                     }
+                    NavigationLink {
+                        TrackingView()
+                    } label: {
+                        LabeledContent("我的追剧", value: appState.trackedUpdateCount > 0 ? "\(appState.trackedShows.count)（\(appState.trackedUpdateCount) 更新）" : "\(appState.trackedShows.count)")
+                    }
                     Picker("默认播放内核", selection: Binding(
                         get: { appState.playbackEngine },
                         set: { appState.setPlaybackEngine($0) }

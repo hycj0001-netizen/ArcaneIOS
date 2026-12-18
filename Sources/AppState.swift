@@ -45,6 +45,10 @@ final class AppState: ObservableObject {
 
     @Published var disabledSiteKeys: Set<String> = []
     @Published var favorites: [CmsVideo] = []
+    /// 追剧列表（对应「最近追剧 / 追剧模块」）。
+    @Published var trackedShows: [TrackedShow] = []
+    @Published var trackingRefreshing: Bool = false
+    @Published var trackingError: String?
 
     /// M2：播放内核偏好（auto / native / vlc），对应原 APK 的 EXO/MPV 切换。
     @Published var playbackEngine: PlaybackEngine = .auto
@@ -122,6 +126,7 @@ final class AppState: ObservableObject {
         }
         searchHistory = SearchHistoryStore.load()
         liveSubscriptions = LiveSubscriptionStore.load()
+        trackedShows = TrackingStore.load()
         if let saved = UserDefaults.standard.stringArray(forKey: pinnedSearchSitesKey) {
             pinnedSearchSiteKeys = Set(saved)
         }
@@ -228,6 +233,71 @@ final class AppState: ObservableObject {
     private func saveFavorites() {
         if let data = try? JSONEncoder().encode(favorites) {
             UserDefaults.standard.set(data, forKey: favoritesKey)
+        }
+    }
+
+    // MARK: - 追剧（对应「最近追剧」）
+
+    func isTracked(_ video: CmsVideo) -> Bool {
+        trackedShows.contains { $0.video.siteKey == video.siteKey && $0.video.id == video.id }
+    }
+
+    func toggleTrack(_ video: CmsVideo) {
+        if let idx = trackedShows.firstIndex(where: { $0.video.siteKey == video.siteKey && $0.video.id == video.id }) {
+            trackedShows.remove(at: idx)
+        } else {
+            trackedShows.insert(TrackingTools.makeEntry(video: video), at: 0)
+        }
+        TrackingStore.save(trackedShows)
+    }
+
+    func removeTracked(at offsets: IndexSet) {
+        trackedShows.remove(atOffsets: offsets)
+        TrackingStore.save(trackedShows)
+    }
+
+    /// 有更新标记的追剧数量（首页/我的页角标用）。
+    var trackedUpdateCount: Int {
+        trackedShows.filter { $0.hasUpdate }.count
+    }
+
+    /// 刷新追剧列表：逐个重新拉取详情，比较集数与备注，标记有更新。
+    func refreshTracking() async {
+        guard !trackedShows.isEmpty else { return }
+        trackingRefreshing = true
+        trackingError = nil
+        defer { trackingRefreshing = false }
+        let spider = JSSpiderClient()
+        var failures = 0
+        for i in trackedShows.indices {
+            let entry = trackedShows[i]
+            guard let site = site(for: entry.video.siteKey) else {
+                // 当前订阅里没有该站源：保留条目，跳过
+                failures += 1
+                continue
+            }
+            do {
+                let latest: CmsVideo
+                if site.isSpider {
+                    guard jsSpiderReady else { failures += 1; continue }
+                    latest = try await spider.detail(site: site, id: entry.video.id)
+                } else if site.isCms {
+                    latest = try await CmsClient.detail(site: site, id: entry.video.id)
+                } else {
+                    failures += 1
+                    continue
+                }
+                // 详情可能异步完成，按 id 重新定位
+                if let idx = trackedShows.firstIndex(where: { $0.id == entry.id }) {
+                    trackedShows[idx] = TrackingTools.refreshed(entry: trackedShows[idx], latest: latest)
+                }
+            } catch {
+                failures += 1
+            }
+        }
+        TrackingStore.save(trackedShows)
+        if failures > 0 {
+            trackingError = "有 \(failures) 部作品刷新失败（源站不可用或暂不支持）"
         }
     }
 

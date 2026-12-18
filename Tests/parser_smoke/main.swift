@@ -293,5 +293,27 @@ check(!LiveSubscriptionStore.validate(url: "not a url"), "非法文本无效")
 check(LiveSubscriptionStore.validate(url: "#EXTM3U\n#EXTINF:-1,频道\nhttp://a/1.m3u8"), "校验 M3U 文本")
 check(LiveSubscriptionStore.validate(url: "央视频道,#genre#\nCCTV-1,http://a/1"), "校验 TXT 文本")
 
+// 23. 追剧（TrackingTools）
+func mkVideo(_ name: String, remark: String, episodes: Int, typeName: String = "连续剧") -> CmsVideo {
+    let eps = (0..<episodes).map { CmsEpisode(name: "第\($0 + 1)集", url: "https://a/\($0).m3u8") }
+    return CmsVideo(id: name, name: name, pic: "", remark: remark, year: "", typeName: typeName, area: "", lang: "", actor: "", director: "", content: "", playFrom: ["m3u8"], episodes: [eps], siteKey: "cms1")
+}
+let tv = mkVideo("示例剧", remark: "更新至10集", episodes: 10)
+check(TrackingTools.isSeries(tv) == true, "多集影片是剧集")
+check(TrackingTools.isSeries(mkVideo("电影", remark: "HD", episodes: 1, typeName: "电影")) == false, "单集电影不是剧集")
+check(TrackingTools.episodeCount(tv) == 10, "当前主线路集数")
+let entry = TrackingTools.makeEntry(video: tv)
+check(entry.hasUpdate == false && entry.lastEpisodeCount == 10, "新建追剧条目")
+let more = TrackingTools.refreshed(entry: entry, latest: mkVideo("示例剧", remark: "更新至12集", episodes: 12))
+check(more.hasUpdate && more.latestEpisodeCount == 12 && more.lastEpisodeCount == 10, "集数增加检测为有更新")
+check(TrackingTools.updateSummary(more) == "更新 +2 集（共 12 集）", "更新提示文案（集数）")
+let same = TrackingTools.refreshed(entry: entry, latest: tv)
+check(same.hasUpdate == false, "无变化不标记更新")
+let remarkOnly = TrackingTools.refreshed(entry: entry, latest: mkVideo("示例剧", remark: "更新至10集 抢先看", episodes: 10))
+check(remarkOnly.hasUpdate && TrackingTools.updateSummary(remarkOnly).contains("有更新"), "备注变化检测为有更新")
+let acked = TrackingTools.acknowledged(more)
+check(acked.hasUpdate == false && acked.lastEpisodeCount == 12, "确认已看后清除更新并更新基准")
+check(TrackingTools.updateSummary(entry) == "更新至10集", "无更新显示备注")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)
