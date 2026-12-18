@@ -63,6 +63,14 @@ private struct DownloadRow: View {
                 case .paused, .failed, .waiting:
                     Button("继续") { downloads.start(id: item.id) }
                 case .completed:
+                    if downloads.localURL(for: item) != nil {
+                        NavigationLink {
+                            LocalPlayerView(url: downloads.fileURL(for: item), title: item.videoName + " " + item.episodeName)
+                        } label: {
+                            Label("播放", systemImage: "play.circle")
+                        }
+                        .buttonStyle(.borderless)
+                    }
                     Button("删除") { downloads.remove(id: item.id) }
                 }
                 Spacer()

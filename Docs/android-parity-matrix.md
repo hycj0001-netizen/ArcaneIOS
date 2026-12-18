@@ -34,7 +34,7 @@
 | `DetailAuto` / `DetailPage` | 进详情页自动播放（`detail_autoplay`、`detail_pull_play`） | 🟡 自动播放已做（设置可开）；下滑小窗未做 |
 | `DoubanHot` | 豆瓣热榜 | ⬜ |
 | `TmdbCover` | TMDB 封面（`arcane_tmdb_cover`） | ⬜ |
-| `DownloadCenter` | 下载中心（`arcane_downloads`，954 KB 类） | 🟡 队列下载/暂停继续/进度/移除/仅Wi-Fi开关/详情页入队；缺后台下载通知、下载完内置播放 |
+| `DownloadCenter` | 下载中心（`arcane_downloads`，954 KB 类） | 🟡 队列下载/暂停继续/进度/移除/仅Wi-Fi开关/详情页入队/下载完成内置播放（LocalPlayerView）；缺后台下载通知 |
 | `MediaLibrary` / `MediaLibraryPosterFill` | 媒体库与海报填充 | ⬜ |
 | `PosterMode` / `PosterPetal` / `PosterCaptionFix` / `HeroHeight` / `HeroText` | 海报模式、海报花瓣、标题修复、首页高度与文字 | ⬜ |
 | `PureSwipe` | 纯滑动选集（`pure_swipe_episodes`） | ⬜ |

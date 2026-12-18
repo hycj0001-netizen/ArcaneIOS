@@ -163,6 +163,33 @@ final class PlayerController: ObservableObject {
         return v.episodes[currentEpisodeIndex].indices.contains(currentEpisodeIndex + 1)
     }
 
+    /// 播放本地已下载文件：复用直播路径（不记录续播进度、不参与自动下一集）。
+    func loadLocal(url: URL) {
+        isLive = true
+        stopPlayback()
+        errorText = nil
+        isReady = false
+        rate = 1.0
+        pendingSeek = nil
+        currentTime = 0
+        duration = 0
+        let item = AVPlayerItem(url: url)
+        statusCancellable = item.publisher(for: \.status)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] status in
+                guard let self = self else { return }
+                if status == .readyToPlay {
+                    self.isReady = true
+                    let d = item.duration.seconds
+                    if d.isFinite { self.duration = d }
+                    self.player.rate = Float(self.rate)
+                } else if status == .failed {
+                    self.errorText = "播放失败：\(item.error?.localizedDescription ?? "未知错误")"
+                }
+            }
+        player.replaceCurrentItem(with: item)
+    }
+
     func loadLive(urlString: String) {
         isLive = true
         stopPlayback()
