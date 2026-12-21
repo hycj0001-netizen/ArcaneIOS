@@ -7,6 +7,9 @@ struct LiveManagementView: View {
     @State private var name = ""
     @State private var url = ""
     @State private var errorText: String?
+    @State private var showBatch = false
+    @State private var batchText = ""
+    @State private var batchMessage: String?
 
     var body: some View {
         List {
@@ -49,6 +52,11 @@ struct LiveManagementView: View {
                 } label: {
                     Label("添加直播订阅", systemImage: "plus")
                 }
+                Button {
+                    showBatch = true
+                } label: {
+                    Label("批量导入直播源（LiveBatch）", systemImage: "square.and.arrow.down.on.square")
+                }
             } header: {
                 Text("自定义直播订阅（M3U / TXT）")
             } footer: {
@@ -77,6 +85,39 @@ struct LiveManagementView: View {
                                 errorText = err
                             } else {
                                 name = ""; url = ""; errorText = nil; showAdd = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showBatch) {
+            NavigationStack {
+                Form {
+                    Section("每行一个：`名称,地址` 或纯地址") {
+                        TextEditor(text: $batchText)
+                            .frame(minHeight: 200)
+                            .font(.caption)
+                    }
+                    if let m = batchMessage {
+                        Text(m).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .navigationTitle("批量导入直播源")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("取消") { showBatch = false } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("导入") {
+                            let parsed = LiveBatchTools.parseLines(batchText)
+                            if parsed.isEmpty {
+                                batchMessage = "未解析出有效直播源"
+                            } else {
+                                appState.liveSubscriptions = LiveBatchTools.merge(parsed, into: appState.liveSubscriptions)
+                                LiveSubscriptionStore.save(appState.liveSubscriptions)
+                                batchMessage = "已导入 \(parsed.count) 个直播源"
+                                batchText = ""
+                                showBatch = false
                             }
                         }
                     }

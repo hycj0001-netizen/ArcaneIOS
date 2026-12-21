@@ -39,6 +39,8 @@ swiftc -swift-version 5 -O -o "$OUT" \
   "$ROOT/Sources/Models/KeyControlModels.swift" \
   "$ROOT/Sources/Models/PreloadModels.swift" \
   "$ROOT/Sources/Models/MiniPlayerModels.swift" \
+  "$ROOT/Sources/Models/LiveBatchModels.swift" \
+  "$ROOT/Sources/Models/HotSearchModels.swift" \
   "$ROOT/Sources/Services/CmsParser.swift" \
   "$ROOT/Sources/Services/CmsClient.swift" \
   "$ROOT/Sources/Services/SubscriptionLoader.swift" \

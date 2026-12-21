@@ -661,5 +661,27 @@ check(MiniPlayerTools.pipAvailable(systemSupported: true, hasURL: true, isLive: 
 check(!MiniPlayerTools.pipAvailable(systemSupported: false, hasURL: true, isLive: false) && !MiniPlayerTools.pipAvailable(systemSupported: true, hasURL: true, isLive: true), "画中画不可用条件")
 check(MiniPlayerTools.size(width: 240).height == 135, "小窗 16:9 尺寸")
 
+// 50. 直播批量（LiveBatchTools）
+let batchText = "央视一套,https://a/cctv1.m3u8\nhttps://a/cctv2.m3u8\n财经,https://a/finance.m3u8\n无效的源\n央视一套,https://a/cctv1.m3u8"
+let batch = LiveBatchTools.parseLines(batchText)
+check(batch.count == 3, "批量解析 3 个有效源（去重、忽略无效）")
+check(batch.first?.name == "央视一套" && batch.first?.url == "https://a/cctv1.m3u8", "名称+地址解析")
+check(batch[1].url == "https://a/cctv2.m3u8", "纯地址解析回退名称")
+let existing = [LiveSubscription(name: "已有", url: "https://a/old.m3u8")]
+let batchMerged = LiveBatchTools.merge(batch, into: existing)
+check(batchMerged.count == 4 && batchMerged.first?.url == "https://a/cctv1.m3u8", "批量合并新源在前、按 URL 去重")
+
+// 51. 热搜榜（HotSearchTools）
+let hotHist = [
+    SearchHistoryEntry(keyword: "三体", date: now),
+    SearchHistoryEntry(keyword: "三体", date: now),
+    SearchHistoryEntry(keyword: "庆余年", date: now),
+    SearchHistoryEntry(keyword: "三体", date: now),
+]
+let hot = HotSearchTools.topKeywords(from: hotHist)
+check(hot.count == 2 && hot.first?.keyword == "三体" && hot.first?.count == 3, "热搜按词频排序")
+check(HotSearchTools.badge(3) == "热" && HotSearchTools.badge(1).isEmpty, "热搜徽章")
+check(HotSearchTools.topKeywords(from: [], limit: 8).isEmpty, "空历史热搜为空")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

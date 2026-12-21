@@ -100,6 +100,8 @@ jobs:
             Sources/Models/KeyControlModels.swift \
             Sources/Models/PreloadModels.swift \
             Sources/Models/MiniPlayerModels.swift \
+            Sources/Models/LiveBatchModels.swift \
+            Sources/Models/HotSearchModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

@@ -342,6 +342,8 @@ struct PlayerView: View {
     @State private var showingDanmakuImport = false
     @State private var danmakuInput = ""
     @State private var danmakuError: String?
+    @State private var showDanmakuSend = false
+    @State private var danmakuSendText = ""
     @State private var danmakuLoading = false
     @State private var danmakuMessage: String?
     @AppStorage("arcane.danmaku.enabled") private var danmakuEnabled = false
@@ -489,6 +491,11 @@ struct PlayerView: View {
         .sheet(isPresented: $showingDanmakuImport) {
             DanmakuImportSheet(input: $danmakuInput, errorText: danmakuError, count: danmakuComments.count, onImport: importDanmaku)
         }
+        .sheet(isPresented: $showDanmakuSend) {
+            DanmakuSendSheet(text: $danmakuSendText) { text in
+                sendDanmaku(text)
+            }
+        }
         .fileImporter(isPresented: $showSubtitleImporter, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
             guard let urls = try? result.get(), let url = urls.first else { return }
             loadSubtitleFile(url)
@@ -578,6 +585,9 @@ struct PlayerView: View {
                         Task { await loadDanmakuFromAPI() }
                     }
                     Button("加载弹幕…（粘贴）") { showingDanmakuImport = true }
+                    if danmakuEnabled {
+                        Button("发送弹幕…") { showDanmakuSend = true }
+                    }
                     Button("播放信息") { showingInfo = true }
                     Divider()
                     Button {
@@ -693,6 +703,18 @@ struct PlayerView: View {
         } else if pip.isPictureInPicturePossible {
             pip.startPictureInPicture()
         }
+    }
+
+    /// 发送本地弹幕：把当前时间点的弹幕插入列表（本地即时显示）。
+    private func sendDanmaku(_ text: String) {
+        let t = controller.currentTime
+        let nextId = (danmakuComments.map { $0.id }.max() ?? 0) + 1
+        let comment = DanmakuComment(id: nextId, time: t, mode: 1, color: 0xFFFFFF, text: text, fontSize: 25)
+        danmakuComments.append(comment)
+        danmakuComments.sort { $0.time < $1.time }
+        danmakuEnabled = true
+        danmakuSendText = ""
+        swipeHint = "已发送：\(text)"
     }
 
     /// 从文件导入外挂字幕（SRT/VTT/ASS）。

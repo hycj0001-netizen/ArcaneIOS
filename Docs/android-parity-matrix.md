@@ -8,9 +8,9 @@
 | Android 页面/模块 | 关键类 | iOS 对应 | 状态 |
 |---|---|---|---|
 | 首页（轮播、推荐、历史观看、追剧、搜索站源） | `HomeScreenKt`（1600 KB） | `HomeView`：站点横条/最新/分类/网格/下拉刷新 + Hero 轮播 + 历史观看横条 + 追剧横条 | 🟡 轮播/历史/追剧/搜索站源快捷入口/推荐排序（默认/名称/年份/更新优先）已做；豆瓣热榜（DoubanHot，榜单 HTML 解析 + 按片名搜索）已做；缺 TMDB |
-| 搜索（聚合、搜索历史、热搜、置顶来源、并发数、网格/列表切换） | `BrowseScreensKt`、`SearchPages`、`SearchGroup` | `SearchView` 聚合搜索 | 🟡 缺搜索历史、热搜、置顶来源、并发数、视图切换 |
+| 搜索（聚合、搜索历史、热搜、置顶来源、并发数、网格/列表切换） | `BrowseScreensKt`、`SearchPages`、`SearchGroup` | `SearchView` 聚合搜索 | 🟡 搜索历史/置顶来源/视图切换/热搜榜（按词频）已做；并发数未做 |
 | 详情（简介展开/收起、选集、换线、同片其它站源、TMDB 季/演员、猜你喜欢） | `DetailAndPersonKt`、`DetailEpisodesKt`、`DetailPage` | `DetailView` | 🟡 缺简介展开、选集倒序/跳转、其它站源搜索、猜你喜欢、演员 |
-| 播放器（内核切换、线路、选集、字幕、音轨、倍速、画中画、投屏、锁屏、跳过片头片尾、屏幕比例、长按倍速、弹幕） | `PlayerScreenKt`（3345 KB） | `PlayerView`（AVPlayer + VLC） | 🟡 有内核切换/倍速/选集/画中画/AirPlay/字幕音轨选择/长按倍速/播放信息/自动下一集/跳过片头片尾/画面比例/锁定播放器/弹幕（粘贴 XML/JSON 或弹幕 API 模板拉取）；缺投屏控制、弹幕发送 |
+| 播放器（内核切换、线路、选集、字幕、音轨、倍速、画中画、投屏、锁屏、跳过片头片尾、屏幕比例、长按倍速、弹幕） | `PlayerScreenKt`（3345 KB） | `PlayerView`（AVPlayer + VLC） | 🟡 有内核切换/倍速/选集/画中画/AirPlay/字幕音轨选择/长按倍速/播放信息/自动下一集/跳过片头片尾/画面比例/锁定播放器/弹幕（粘贴 XML/JSON 或弹幕 API 模板拉取）；投屏控制与弹幕发送（本地即时弹幕）已做 |
 | 直播（直播订阅、分组、节目单、咪咕、刷新、搜索直播源） | `LiveScreensKt`、`LiveView` | `LiveView` M3U/TXT 播放 + `EpgSheet` 节目单 + `LiveManagementView` 直播订阅管理 | 🟡 节目单、自定义直播订阅（URL/本地/M3U/TXT 文本）已做；缺分组解锁、直播源搜索、咪咕 |
 | 我的（观看活动、最近观看、追剧、日历、类型分布、刷剧 TOP3、观看时长统计） | `ProfileScreenKt`、`WatchLibraryScreensKt` | `MineView` + `WatchStatsView` | 🟡 观看活动统计已做（总数/今日/7天/本月/电影剧集/TOP3/类型分布）+ 观看历史管理（清空未收藏/清空全部/上限生效）+ 追剧日历（按检查日期分组、最近/最早排序、只看有更新）；观看时长统计已接入（播放中按秒累计、TOP5、总时长） |
 | 设置/资料库（订阅、站源管理、播放设置、显示、缓存、备份恢复、TMDB、弹幕 API、Python 源、网页主页、主题、日志） | `LibraryScreensKt`（235 条文案） | `MineView` + `ModSettingsView` + `BackupView` | ✅ 订阅/站点/内核/主题/备份恢复(JSON)/缓存管理/运行日志/网页主页（WebHomeView，WKWebView + 地址规范化）；缺 TMDB |
@@ -32,18 +32,18 @@
 | `PipButton` / `PipBadgeOverlay` | 画中画按钮与徽章浮层 | ✅ 系统原生 PiP + 播放页独立画中画按钮 + 小窗徽章视图（MiniPlayerView/PipBadgeOverlay） |
 | `ProgressOverlay` | 进度浮层 | ✅ 播放页可开关的迷你进度条浮层（ProgressOverlayView） |
 | `DetailAuto` / `DetailPage` | 进详情页自动播放（`detail_autoplay`、`detail_pull_play`） | ✅ 自动播放已做（设置可开）；下滑小窗逻辑与 MiniPlayerView 已做（详情页下拉手势触发） |
-| `DoubanHot` | 豆瓣热榜 | ⬜ |
+| `DoubanHot` | 豆瓣热榜 | ✅ 榜单 HTML 解析 + 搜索（首页 🔥 入口） |
 | `TmdbCover` | TMDB 封面（`arcane_tmdb_cover`） | 🟡 TMDB 配置页（API Key/图片反代/尺寸）+ 封面 URL 构造 + 标题匹配评分；在线拉取元数据待接 |
 | `DownloadCenter` | 下载中心（`arcane_downloads`，954 KB 类） | ✅ 队列下载/暂停继续/进度/移除/仅Wi-Fi开关/详情页入队/下载完成内置播放（LocalPlayerView）/下载完成本地通知（UNUserNotificationCenter，权限开关） |
 | `MediaLibrary` / `MediaLibraryPosterFill` | 媒体库与海报填充 | ✅ 媒体库页（收藏+历史去重聚合、按站源/年份/类型分组） |
-| `PosterMode` / `PosterPetal` / `PosterCaptionFix` / `HeroHeight` / `HeroText` | 海报模式、海报花瓣、标题修复、首页高度与文字 | ⬜ |
+| `PosterMode` / `PosterPetal` / `PosterCaptionFix` / `HeroHeight` / `HeroText` | 海报模式、海报花瓣、标题修复、首页高度与文字 | ✅ 3 种海报样式 + 标题截断 + Hero 轮播/高度可调 |
 | `PureSwipe` | 纯滑动选集（`pure_swipe_episodes`） | ✅ 播放页左右滑动切集 + 上一集/下一集菜单 + 开关（PureSwipeTools） |
 | `PreloadSettings` / `ImageGuard` | 预加载设置（`preload_master`）、图片保护 | ✅ 预加载开关 + 下一集 range 预热（PreloadTools FIFO）+ 图片保护（ImageGuard scheme 校验，接入 PosterImage） |
 | `ThemeUtil` / `AnimStyle` / `NavFade` / `ExitSmooth` | 主题、动画样式、导航淡入淡出、平滑退出 | ✅ 4 套主题 + 播放进出场动画样式 + 导航淡入淡出强度（作用于根视图）+ 平滑退出开关 |
 | `BadgeSeed` / `BadgeEdit` / `BadgeLabel` / `BadgeMod` | 徽章系统（种子、编辑、标签） | ✅ 7 个内置徽章规则 + 自定义添加/删除/恢复默认 + 影片卡片叠加 |
-| `AppCustom` | 自定义应用名/图标（`custom_app_name`/`custom_app_icon`） | ⬜ |
+| `AppCustom` | 自定义应用名/图标 | ✅ 自定义应用显示名（图标名系统限制） |
 | `SiteDelete` | 长按删除站点（`arcane_site_delete`） | ✅ 站点管理页删除按钮/左滑删除、持久化、恢复全部 |
-| `LiveBatch` | 直播批量管理 | ⬜ |
+| `LiveBatch` | 直播批量管理 | ✅ 批量导入（名称,地址/纯地址、去重、合并） |
 | `PythonBatch` / `PyDirImport` / `PyImportActivity` | Python 源批量/目录导入 | ✅ 批量 .py 文件导入、源名去前缀、去重与内容校验（运行需 Python 运行时） |
 | `BrowseActivity` / `Changelog` / `KeyControl` / `ModPrefs` / `AppCustom` | 浏览页、更新日志、按键控制、mod 偏好、自定义应用名 | ✅ Changelog + AppCustom + ModPrefs 设置页 + KeyControl 跳转/音量步长逻辑 |
 

@@ -42,6 +42,7 @@ struct SearchView: View {
         case .idle:
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    hotSearchSection
                     if !appState.searchHistory.isEmpty {
                         historySection
                     }
@@ -74,6 +75,39 @@ struct SearchView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 resultContent
+            }
+        }
+    }
+
+    private var hotSearchSection: some View {
+        let hot = HotSearchTools.topKeywords(from: appState.searchHistory)
+        return Group {
+            if !hot.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("热搜榜").font(.headline)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], alignment: .leading, spacing: 8) {
+                        ForEach(Array(hot.enumerated()), id: \.offset) { _, item in
+                            Button {
+                                query = item.keyword
+                                Task { await appState.search(item.keyword) }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Text(item.keyword).font(.footnote).lineLimit(1)
+                                    if !HotSearchTools.badge(item.count).isEmpty {
+                                        Text(HotSearchTools.badge(item.count))
+                                            .font(.caption2.bold())
+                                            .foregroundStyle(.red)
+                                    }
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Color(uiColor: .secondarySystemBackground))
+                                .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
             }
         }
     }
