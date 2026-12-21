@@ -59,6 +59,11 @@ struct ModSettingsView: View {
                 } label: {
                     LabeledContent("媒体徽章", value: "\(BadgeStore.load().count) 个")
                 }
+                NavigationLink {
+                    BadgePackSettingsView()
+                } label: {
+                    LabeledContent("线路徽章包", value: "\(BadgePackCatalog.descriptor(for: BadgePackStore.activePackID)?.name ?? "Gold") · \(Int((BadgePackStore.badgeSizeScale * 100).rounded()))%")
+                }
                 Picker("选集列表样式", selection: $modPrefs.episodeListMode) {
                     Text("网格").tag("grid")
                     Text("列表").tag("list")

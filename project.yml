@@ -20,7 +20,11 @@ targets:
         excludes:
           - "Info.plist"
           - "nodejs-project"
+          - "badge-builtin"
       - path: Resources/nodejs-project
+        type: folder
+        buildPhase: resources
+      - path: Resources/badge-builtin
         type: folder
         buildPhase: resources
     info:

@@ -1,4 +1,4 @@
-﻿# ArcaneIOS — Arcane mod 1.0.60beta107 的 iOS 重写版
+# ArcaneIOS — Arcane mod 1.0.60beta107 的 iOS 重写版
 
 用 SwiftUI 复刻 `Arcane mod 1.0.60beta107`（原包 `com.arcane.android.betamod2`）的界面与功能。
 Android 原包是 Jetpack Compose + Media3/MPV + Node + Chaquopy Python 的 FongMi 系原生应用，
@@ -29,6 +29,7 @@ APK 无法机械转成 IPA，因此这里逐模块用 iOS 原生实现等价功�
 - [x] M3 预备：还原原包 Node 宿主脚本到 `Resources/nodejs-project/`（sha256 校验 12/12）、集成 nodejs-mobile v18.20.4 xcframework（NodeRunner ObjC++ 桥 + NodeHost 启动封装）、M3 调研文档
 - [x] M3 桥接：`JSBridge`（对 `tvbox_js/host.js` 的 `/rpc` 契约：init/homeVideo/homeVod/categoryContent/detailContent/searchContent/playerContent，token 鉴权、HTTP 500 `{error}` 透传）+ `JSMessageServer`（Network.framework 本地 `/msg` 服务，接收 `catpawPort`/`catpawJsPort` 上报并 attach 到 JSBridge，经 `CATPAW_DART_MSG_PORT` 注入 Node）；9 项真实 HTTP 冒烟断言通过并纳入 CI
 - [ ] M3 余项：把 csp_ 源路由进 JSBridge（需 Node 运行时实测）、引擎包（index.js/index.config.js）安装流程、Python 运行时、弹幕、多仓、直播 JSON 源
+- [x] 线路徽章包（对应 APK `assets/badge-builtin` / `BadgeSeed` / `MediaBadgeStore`）：从 APK 还原 5 套离线包 Gold（默认第一）、Obsidian（第二）、Glow Bar、Elite、VoidXO Tinted，共 655 条规则 + 655 个本地图标；`BadgePackMatcher` 正则匹配、显式分辨率防误标（720P 不被 4K 规则误标、多分辨率并存宁缺勿错）、分辨率>HDR>其余排序、最多两条；大小默认 60%（30%~100% 可调）；`BadgePackSettingsView` 可切换启用的包、修改每个包的订阅地址并重新下载（失败保留原规则）、恢复内置离线规则；详情页线路选择器接入 `LineBadgePackView`（图标徽章 + 文字兜底）；`Scripts/prepare_badge_packs.py` 可重复还原；+20 断言（总计 387）
 - [ ] M4 对齐 beta107 mod 行为（MPV 进度同步、长按删除、网盘封面、TMDB）
 - [ ] M5 真机回归：与 APK 逐页对照
 
@@ -68,6 +69,9 @@ open ArcaneIOS.xcodeproj
 - `Sources/Node/NodeRunner.{h,mm}` nodejs-mobile 启动桥（`node_start`，连续内存 argv）
 - `Sources/Services/NodeHost.swift` Node 宿主封装（可写目录、环境变量、启动线程）
 - `Resources/nodejs-project/` 从 APK 还原的 Node 宿主脚本（folder reference 原样进 bundle）
+- `Resources/badge-builtin/` 从 APK 还原的 5 套线路徽章包（`glow.json`、`packs/*.json`、`icons*/` 共 655 个图标、`icon-map.json`），`Scripts/prepare_badge_packs.py` 生成
+- `Sources/Models/BadgePackModels.swift` 徽章包数据结构、内置目录（Gold 默认）、匹配引擎（`BadgePackMatcher`）与存储（`BadgePackStore`）
+- `Sources/Services/BadgePackService.swift` 订阅地址下载校验与本地缓存；`Sources/Views/BadgePackSettingsView.swift` 徽章包设置页与 `LineBadgePackView`
 - `Docs/M3-tvbox-js-runtime-notes.md` Node 宿主调研与集成记录
 - `Scripts/prepare_node_payload.py` 从 APK 还原 `Resources/nodejs-project/`
 - `Tests/parser_smoke/main.swift` 纯逻辑冒烟测试

@@ -57,7 +57,9 @@ $sources = @(
   (Join-Path $root 'Sources\Models\ScheduleModels.swift'),
   (Join-Path $root 'Sources\Models\GestureModels.swift'),
   (Join-Path $root 'Sources\Models\SubtitleStyleModels.swift'),
+  (Join-Path $root 'Sources\Models\BadgePackModels.swift'),
   (Join-Path $root 'Sources\Services\CmsParser.swift'),
+  (Join-Path $root 'Sources\Services\BadgePackService.swift'),
   (Join-Path $root 'Sources\Services\CmsClient.swift'),
   (Join-Path $root 'Sources\Services\SubscriptionLoader.swift'),
   (Join-Path $root 'Tests\parser_smoke\main.swift')

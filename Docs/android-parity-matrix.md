@@ -1,4 +1,4 @@
-﻿# Android（Arcane mod 1.0.60beta107）→ iOS 功能对照与实现矩阵
+# Android（Arcane mod 1.0.60beta107）→ iOS 功能对照与实现矩阵
 
 来源：完整源码包 `Arcane1060beta107-full-code.7z`（7 个 smali 包，31943 类）+ 120 个界面类解出的 1505 条中文文案（见 `Docs/android-ui-strings.json`）。
 状态标记：✅ iOS 已实现　🟡 部分实现　⬜ 未实现
@@ -13,7 +13,7 @@
 | 播放器（内核切换、线路、选集、字幕、音轨、倍速、画中画、投屏、锁屏、跳过片头片尾、屏幕比例、长按倍速、弹幕） | `PlayerScreenKt`（3345 KB） | `PlayerView`（AVPlayer + VLC） | 🟡 有内核切换/倍速/选集/画中画/AirPlay/字幕音轨选择/长按倍速/播放信息/自动下一集/跳过片头片尾/画面比例/锁定播放器/弹幕（粘贴 XML/JSON 或弹幕 API 模板拉取）；投屏控制/弹幕发送/播放器手势（双击快进快退、上下滑音量、左右滑切集）已做 |
 | 直播（直播订阅、分组、节目单、咪咕、刷新、搜索直播源） | `LiveScreensKt`、`LiveView` | `LiveView` M3U/TXT 播放 + `EpgSheet` 节目单 + `LiveManagementView` 直播订阅管理 | ✅ 节目单、自定义直播订阅、批量导入、频道搜索、分组筛选与解锁、EPG；咪咕直播未做 |
 | 我的（观看活动、最近观看、追剧、日历、类型分布、刷剧 TOP3、观看时长统计） | `ProfileScreenKt`、`WatchLibraryScreensKt` | `MineView` + `WatchStatsView` | 🟡 观看活动统计已做（总数/今日/7天/本月/电影剧集/TOP3/类型分布）+ 观看历史管理（清空未收藏/清空全部/上限生效）+ 追剧日历（按检查日期分组、最近/最早排序、只看有更新）；观看时长统计已接入（播放中按秒累计、TOP5、总时长） |
-| 设置/资料库（订阅、站源管理、播放设置、显示、缓存、备份恢复、TMDB、弹幕 API、Python 源、网页主页、主题、日志） | `LibraryScreensKt`（235 条文案） | `MineView` + `ModSettingsView` + `BackupView` | ✅ 订阅/站点/内核/主题/备份恢复(JSON)/缓存管理/运行日志/网页主页（WebHomeView，WKWebView + 地址规范化）；缺 TMDB |
+| 设置/资料库（订阅、站源管理、播放设置、显示、缓存、备份恢复、TMDB、弹幕 API、Python 源、网页主页、主题、日志） | `LibraryScreensKt`（235 条文案） | `MineView` + `ModSettingsView` + `BackupView` | ✅ 订阅/站点/内核/主题/备份恢复(JSON)/缓存管理/运行日志/网页主页（WebHomeView，WKWebView + 地址规范化）/TMDB/线路徽章包（BadgePackSettingsView） |
 | 数据模型 | `ArcaneModel`、`WatchEntry`、`PlayerSession` | `AppState`、`WatchHistoryItem` | 🟡 |
 | 爬虫/播放桥 | `spider`(182)、`node`(193)、`playback`(372) | `NodeHost`/`JSBridge`/`JSMessageServer` + `JSSpiderClient`/`JSSpiderParser` | 🟡 csp_ 站点已路由到 /rpc（分类/列表/搜索/详情/playerContent）；JS 运行时未就绪时给出明确提示；待真机引擎包验证 |
 | 局域网/WebDAV/更新 | `lan`(21)、`WebDavStatusSection`、`update` | `WebDavView` + `PythonSourceView` | 🟡 WebDAV 连接配置/PROPFIND 状态检测 + Python 源批量导入（.py 过滤/去重/校验）；WebDAV 浏览播放与 py 运行待后续 |
@@ -26,7 +26,7 @@
 | `SiteSearch` | 只搜指定站源（`site_search`） | ✅ `@源名 关键词` 语法 + 搜索站源列表与置顶 |
 | `EpisodeList` | 选集列表模式（`episode_list_mode`） | ✅ 详情页正/倒序、精简集名、跳转到第 N 集、网格/列表样式切换 |
 | `LineFollow` | 换线跟随（记住线路，换源后跟随） | ✅ LineFollowStore 记住每条影片上次线路并自动选中 |
-| `LineProbe` / `LineBadge` / `LineBadgeText` | 线路探测、线路徽章 | ✅ LineBadge 徽章推断 + LineProbe 线路质量评分/探测标签/按质量降序（详情页线路选择器） |
+| `LineProbe` / `LineBadge` / `LineBadgeText` | 线路探测、线路徽章 | ✅ LineBadge 徽章推断 + LineProbe 线路质量评分/探测标签/按质量降序（详情页线路选择器）；**线路徽章包**：还原 APK `assets/badge-builtin` 5 套离线包（Gold 默认第一、Obsidian 第二、Glow Bar、Elite、VoidXO Tinted）共 655 条规则 + 655 个本地图标，正则命中、分辨率防误标（720P 不被 4K 规则误标）、分辨率/HDR 优先排序、大小默认 60%、每包订阅地址可改可重新下载、详情页线路选择实时显示图标徽章 |
 | `SubSwitch` / `SubPopup` / `SubtitleKeep` | 字幕切换、字幕弹窗、字幕保持 | ✅ 播放页「字幕 / 音轨」选择面板（AVMediaSelectionGroup）+ 外挂字幕（SRT/VTT/ASS 解析、fileImporter 导入、主/次双字幕、字幕颜色/背景/粗体样式、字号/位置设置） |
 | `MpvInline` / `MpvKernel` / `MpvPlayerActivity` | MPV 内联/内核选择/播放页 | 🟡 内核选择已做（AVPlayer/VLC） |
 | `PipButton` / `PipBadgeOverlay` | 画中画按钮与徽章浮层 | ✅ 系统原生 PiP + 播放页独立画中画按钮 + 小窗徽章视图（MiniPlayerView/PipBadgeOverlay） |

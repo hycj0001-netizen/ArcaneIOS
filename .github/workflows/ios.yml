@@ -107,7 +107,9 @@ jobs:
             Sources/Models/ScheduleModels.swift \
             Sources/Models/GestureModels.swift \
             Sources/Models/SubtitleStyleModels.swift \
+            Sources/Models/BadgePackModels.swift \
             Sources/Services/CmsParser.swift \
+            Sources/Services/BadgePackService.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \
             Tests/parser_smoke/main.swift

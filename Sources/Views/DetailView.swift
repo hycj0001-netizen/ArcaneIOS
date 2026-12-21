@@ -356,22 +356,36 @@ private struct DetailSourcePickerView: View {
                 }
                 .pickerStyle(.menu)
             }
-            if let badge = LineBadge.badge(for: currentLineName) {
-                Text("线路：\(currentLineName)（\(badge)）")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else if !currentLineName.isEmpty {
-                Text("线路：\(currentLineName)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            if !currentLineName.isEmpty {
+                HStack(spacing: 6) {
+                    Text("线路：\(currentLineName)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    if BadgePackStore.badgeLabel(for: currentLineName).isEmpty {
+                        if let badge = LineBadge.badge(for: currentLineName) {
+                            Text("（\(badge)）")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } else {
+                        LineBadgePackView(lineName: currentLineName)
+                    }
+                }
             }
         }
     }
 
     private func lineLabel(_ name: String) -> String {
         var label = name
-        if let badge = LineBadge.badge(for: name) { label += " · \(badge)" }
-        if let probe = Optional(LineProbe.label(name)), !probe.isEmpty, probe != LineBadge.badge(for: name) {
+        // 线路徽章包优先（Gold 默认），没有命中再退回内置文字推断。
+        let packLabel = BadgePackStore.badgeLabel(for: name)
+        let fallbackLabel = LineBadge.badge(for: name)
+        if !packLabel.isEmpty {
+            label += " · \(packLabel)"
+        } else if let badge = fallbackLabel {
+            label += " · \(badge)"
+        }
+        if let probe = Optional(LineProbe.label(name)), !probe.isEmpty, probe != fallbackLabel, !packLabel.contains(probe) {
             label += " · \(probe)"
         }
         return label

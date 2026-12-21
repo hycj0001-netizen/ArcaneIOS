@@ -763,5 +763,87 @@ check(offset.first?.start == 1.5 && offset.first?.end == 3.5 && offset.first?.te
 var style = SubtitleStyle()
 check(style.fontSize == 18 && style.secondaryEnabled == false && style.backgroundOpacity == 0.55, "字幕样式默认值")
 
+// 58. 线路徽章包（BadgePack 解析 / 匹配引擎 / 内置离线资源）
+func badgePackResourceURL(_ relative: String) -> URL {
+    URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()   // parser_smoke
+        .deletingLastPathComponent()   // Tests
+        .deletingLastPathComponent()   // ArcaneIOS
+        .appendingPathComponent("Resources")
+        .appendingPathComponent("badge-builtin")
+        .appendingPathComponent(relative)
+}
+do {
+    let expectedPacks: [(id: String, path: String, total: Int, enabled: Int)] = [
+        ("xp-f830", "packs/xp-f830.json", 64, 63),
+        ("obsidian", "packs/obsidian.json", 261, 261),
+        ("glow", "glow.json", 260, 220),
+        ("xp-f4f7", "packs/xp-f4f7.json", 31, 31),
+        ("xp-1e22", "packs/xp-1e22.json", 39, 39),
+    ]
+    var packs: [String: BadgePack] = [:]
+    var allCountsOK = true
+    for item in expectedPacks {
+        let data = try Data(contentsOf: badgePackResourceURL(item.path))
+        let pack = try BadgePackCodec.decode(data)
+        packs[item.id] = pack
+        if pack.filters.count != item.total || pack.filters.filter({ $0.isEnabled }).count != item.enabled || pack.groups.isEmpty { allCountsOK = false }
+    }
+    check(allCountsOK, "五个徽章包解析规则数/启用数/分组一致（64+261+260+31+39=655）")
+    check(BadgePackCatalog.builtin.count == 5
+          && BadgePackCatalog.builtin[0].id == "xp-f830"
+          && BadgePackCatalog.builtin[1].id == "obsidian"
+          && BadgePackCatalog.defaultPackID == "xp-f830",
+          "徽章包顺序：Gold 默认第一、Obsidian 第二")
+    let iconMap = try BadgePackCodec.iconMap(from: Data(contentsOf: badgePackResourceURL("icon-map.json")))
+    var iconsComplete = true
+    var iconCount = 0
+    for item in expectedPacks {
+        guard let pack = packs[item.id], let mapping = iconMap[item.id] else { iconsComplete = false; continue }
+        for rule in pack.filters {
+            guard let rel = mapping[rule.id] else { iconsComplete = false; continue }
+            if FileManager.default.fileExists(atPath: badgePackResourceURL(rel).path) { iconCount += 1 } else { iconsComplete = false }
+        }
+    }
+    check(iconsComplete && iconCount == 655, "655 条规则都能在本地找到对应图标文件")
+
+    check(BadgePackMatcher.explicitResolutions(in: "超清4K HDR10") == ["4k"], "中文紧邻的 4K 仍能识别")
+    check(BadgePackMatcher.explicitResolutions(in: "720P 1080P") == ["720p", "1080p"], "多个显式分辨率都识别")
+    check(BadgePackMatcher.explicitResolutions(in: "HD 蓝光原盘").isEmpty, "无显式分辨率时返回空集")
+
+    let syntheticPack = BadgePack(groups: [
+        BadgePackGroup(id: "resolution", name: "Resolution", color: nil, borderColor: nil, isExpanded: nil),
+        BadgePackGroup(id: "hdr", name: "HDR & Colour", color: nil, borderColor: nil, isExpanded: nil),
+    ], filters: [
+        BadgePackRule(id: "res-4k", groupId: "resolution", name: "4K UHD", pattern: "(?i)4k", imageURL: nil, tagColor: nil, borderColor: nil, textColor: nil, tagStyle: nil, isEnabled: true, type: "filter"),
+        BadgePackRule(id: "hdr", groupId: "hdr", name: "HDR", pattern: "(?i)hdr", imageURL: nil, tagColor: nil, borderColor: nil, textColor: nil, tagStyle: nil, isEnabled: true, type: "filter"),
+        BadgePackRule(id: "off", groupId: "hdr", name: "已禁用", pattern: "(?i).*", imageURL: nil, tagColor: nil, borderColor: nil, textColor: nil, tagStyle: nil, isEnabled: false, type: "filter"),
+    ])
+    check(BadgePackMatcher.match("720P 4K修复版", pack: syntheticPack).isEmpty, "720P 线路不被 4K 规则误标")
+    check(BadgePackMatcher.primary("4K HDR 蓝光", pack: syntheticPack)?.id == "res-4k", "命中时分辨率徽章优先")
+    check(BadgePackMatcher.match("4K HDR 蓝光", pack: syntheticPack).map { $0.id } == ["res-4k", "hdr"], "默认最多两条且禁用规则不生效")
+    check(BadgePackMatcher.match("4K HDR 蓝光", pack: syntheticPack, max: 1).count == 1, "max 参数限制命中条数")
+    check(BadgePackMatcher.claimedResolution(of: syntheticPack.filters[0]) == "4k", "规则分辨率归属可从名称/编号识别")
+
+    if let gold = packs["xp-f830"] {
+        check(BadgePackMatcher.primary("2160p HDR10 10bit", pack: gold)?.id == "uhd", "Gold：2160p HDR10 命中 4K 规则")
+        check(BadgePackMatcher.primary("720P", pack: gold)?.id == "hd", "Gold：720P 命中 720p 规则而不是 4K")
+        check(BadgePackMatcher.match("720P 4K修复版", pack: gold).allSatisfy { $0.id != "uhd" }, "Gold：显式 720P 时 4K 规则被排除")
+        check(!BadgePackMatcher.label("2160p HDR10 10bit", pack: gold).isEmpty, "Gold：标签拼接非空")
+    }
+    if let glow = packs["glow"] {
+        check(BadgePackMatcher.primary("2160P HDR", pack: glow)?.id == "res-4k", "Glow Bar：2160P 命中 4K 规则")
+        check(BadgePackMatcher.primary("720P", pack: glow)?.id == "res-720p", "Glow Bar：720P 命中 720p 规则")
+    }
+    if let obsidian = packs["obsidian"] {
+        check(BadgePackMatcher.primary("1080P", pack: obsidian)?.id == "1080p", "Obsidian：1080P 命中 1080p 规则")
+    }
+    let scaleDefault = BadgePackStore.defaultSizeScale
+    check(scaleDefault == 0.6 && BadgePackStore.sizeRange == 0.3...1.0, "线路徽章默认大小 60%（30%~100%）")
+    check(BadgePackStore.activePackKey == "arcane.mod.line_badge_pack" && BadgePackStore.sizeKey == "arcane.mod.line_badge_size", "徽章包偏好键名固定")
+} catch {
+    check(false, "读取内置徽章包资源失败：\(error)")
+}
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)
