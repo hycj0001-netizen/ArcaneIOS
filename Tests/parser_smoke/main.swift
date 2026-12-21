@@ -694,5 +694,24 @@ check(others.count == 1 && others.first?.siteKey == "site2", "同名不同站源
 check(OtherSourcesTools.groupBySite([otherV, diffV]).count == 1, "其它站源按站 key 分组")
 check(OtherSourcesTools.shouldPrompt(name: "某剧", episodeCount: 0) && !OtherSourcesTools.shouldPrompt(name: "某剧", episodeCount: 3), "无剧集时提示搜索其它站源")
 
+// 53. 直播搜索/分组（LiveSearchTools / LiveGroupLockStore）
+let ch1 = LiveChannel(name: "CCTV-1 综合", url: "http://a/1", group: "央视")
+let ch2 = LiveChannel(name: "湖南卫视", url: "http://a/hn", group: "卫视")
+let ch3 = LiveChannel(name: "体育频道", url: "http://a/sport", group: "VIP体育")
+let chs = [ch1, ch2, ch3]
+check(LiveSearchTools.search(chs, keyword: "cctv").count == 1 && LiveSearchTools.search(chs, keyword: "cctv").first?.name == "CCTV-1 综合", "直播频道名搜索")
+check(LiveSearchTools.search(chs, keyword: "卫视").count == 1 && LiveSearchTools.search(chs, keyword: "央视").count == 1, "直播分组搜索")
+check(LiveSearchTools.search(chs, keyword: "a/hn").count == 1, "直播地址搜索")
+check(LiveSearchTools.search(chs, keyword: " ").count == 3, "空关键字返回全部")
+check(Set(LiveSearchTools.groups(chs)) == Set(["央视", "卫视", "VIP体育"]), "分组列表")
+check(LiveSearchTools.inGroup(chs, group: "央视").count == 1, "按分组过滤")
+check(LiveSearchTools.isLockedGroup("VIP体育") && !LiveSearchTools.isLockedGroup("央视"), "付费分组识别")
+check(LiveSearchTools.unlockedGroups(chs, unlocked: []).count == 2, "未解锁时隐藏付费分组")
+check(LiveSearchTools.unlockedGroups(chs, unlocked: ["VIP体育"]).count == 3, "解锁后显示付费分组")
+var lockDigits = ""
+for scalar in "VIP体育".unicodeScalars { lockDigits += String(scalar.value % 10) }
+check(LiveGroupLockStore.verify(password: lockDigits + "2026", forGroup: "VIP体育"), "分组解锁口令校验")
+check(!LiveGroupLockStore.verify(password: "wrong", forGroup: "VIP体育"), "错误口令拒绝")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

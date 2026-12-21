@@ -103,6 +103,7 @@ jobs:
             Sources/Models/LiveBatchModels.swift \
             Sources/Models/HotSearchModels.swift \
             Sources/Models/OtherSourcesModels.swift \
+            Sources/Models/LiveSearchModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

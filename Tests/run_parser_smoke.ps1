@@ -53,6 +53,7 @@ $sources = @(
   (Join-Path $root 'Sources\Models\LiveBatchModels.swift'),
   (Join-Path $root 'Sources\Models\HotSearchModels.swift'),
   (Join-Path $root 'Sources\Models\OtherSourcesModels.swift'),
+  (Join-Path $root 'Sources\Models\LiveSearchModels.swift'),
   (Join-Path $root 'Sources\Services\CmsParser.swift'),
   (Join-Path $root 'Sources\Services\CmsClient.swift'),
   (Join-Path $root 'Sources\Services\SubscriptionLoader.swift'),

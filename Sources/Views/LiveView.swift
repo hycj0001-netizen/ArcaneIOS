@@ -3,6 +3,12 @@ import AVKit
 
 struct LiveView: View {
     @EnvironmentObject private var appState: AppState
+    @State private var channelKeyword = ""
+    @State private var selectedGroup: String?
+    @State private var unlockedGroups: Set<String> = LiveGroupLockStore.unlocked
+    @State private var lockPromptGroup: String?
+    @State private var lockPassword = ""
+    @State private var lockError: String?
 
     var body: some View {
         NavigationStack {
@@ -93,15 +99,15 @@ struct LiveView: View {
     }
 
     private var channelList: some View {
-        let groups = Dictionary(grouping: appState.liveChannels, by: { $0.group.isEmpty ? "未分组" : $0.group })
-        let keys = groups.keys.sorted { a, b in
-            if a == "未分组" { return false }
-            if b == "未分组" { return true }
-            return a.localizedCompare(b) == .orderedAscending
-        }
+        // 先按解锁状态过滤，再搜索，再按分组过滤
+        let visible = LiveSearchTools.unlockedGroups(appState.liveChannels, unlocked: unlockedGroups)
+        let searched = LiveSearchTools.search(visible, keyword: channelKeyword)
+        let filtered = selectedGroup.map { LiveSearchTools.inGroup(searched, group: $0) } ?? searched
+        let groupKeys = LiveSearchTools.groups(filtered)
+        let grouped = Dictionary(grouping: filtered, by: { $0.group.isEmpty ? "未分组" : $0.group })
         return List {
             if appState.liveChannels.count > 300 {
-                Text("共 \(appState.liveChannels.count) 个频道，向下滚动加载")
+                Text("共 \(appState.liveChannels.count) 个频道，按分组/搜索筛选")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -112,9 +118,9 @@ struct LiveView: View {
             } else if !appState.epg.isEmpty {
                 Text("节目单已加载：\(appState.epg.count) 个频道").font(.caption).foregroundStyle(.secondary)
             }
-            ForEach(keys, id: \.self) { key in
+            ForEach(groupKeys, id: \.self) { key in
                 Section(key) {
-                    ForEach(groups[key] ?? []) { channel in
+                    ForEach(grouped[key] ?? []) { channel in
                         NavigationLink {
                             LivePlayerView(channel: channel)
                         } label: {
@@ -133,6 +139,47 @@ struct LiveView: View {
             }
         }
         .listStyle(.plain)
+        .searchable(text: $channelKeyword, prompt: "搜索频道名/分组/地址")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Menu {
+                    Button("全部分组") { selectedGroup = nil }
+                    ForEach(LiveSearchTools.groups(visible), id: \.self) { g in
+                        Button {
+                            if LiveSearchTools.isLockedGroup(g), !unlockedGroups.contains(g) {
+                                lockPromptGroup = g
+                            } else {
+                                selectedGroup = g
+                            }
+                        } label: {
+                            Text(g + (LiveSearchTools.isLockedGroup(g) && !unlockedGroups.contains(g) ? " 🔒" : "") + (selectedGroup == g ? " ✓" : ""))
+                        }
+                    }
+                } label: {
+                    Image(systemName: "folder")
+                }
+            }
+        }
+        .alert("解锁分组", isPresented: Binding(
+            get: { lockPromptGroup != nil },
+            set: { if !$0 { lockPromptGroup = nil } }
+        )) {
+            TextField("密码", text: $lockPassword)
+            Button("解锁") {
+                if let g = lockPromptGroup, LiveGroupLockStore.verify(password: lockPassword, forGroup: g) {
+                    unlockedGroups.insert(g)
+                    LiveGroupLockStore.unlocked = unlockedGroups
+                    selectedGroup = g
+                    lockError = nil
+                } else {
+                    lockError = "密码错误"
+                }
+                lockPassword = ""
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text(lockError ?? "输入该分组的解锁密码")
+        }
     }
 }
 

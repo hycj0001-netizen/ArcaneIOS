@@ -11,7 +11,7 @@
 | 搜索（聚合、搜索历史、热搜、置顶来源、并发数、网格/列表切换） | `BrowseScreensKt`、`SearchPages`、`SearchGroup` | `SearchView` 聚合搜索 | 🟡 搜索历史/置顶来源/视图切换/热搜榜（按词频）/并发站源数可配置（2~12）已做 |
 | 详情（简介展开/收起、选集、换线、同片其它站源、TMDB 季/演员、猜你喜欢） | `DetailAndPersonKt`、`DetailEpisodesKt`、`DetailPage` | `DetailView` | ✅ 简介展开/收起 + 选集倒序/跳转/精简集名 + 其它站源搜索 + 猜你喜欢；演员/TMDB 季信息未做 |
 | 播放器（内核切换、线路、选集、字幕、音轨、倍速、画中画、投屏、锁屏、跳过片头片尾、屏幕比例、长按倍速、弹幕） | `PlayerScreenKt`（3345 KB） | `PlayerView`（AVPlayer + VLC） | 🟡 有内核切换/倍速/选集/画中画/AirPlay/字幕音轨选择/长按倍速/播放信息/自动下一集/跳过片头片尾/画面比例/锁定播放器/弹幕（粘贴 XML/JSON 或弹幕 API 模板拉取）；投屏控制与弹幕发送（本地即时弹幕）已做 |
-| 直播（直播订阅、分组、节目单、咪咕、刷新、搜索直播源） | `LiveScreensKt`、`LiveView` | `LiveView` M3U/TXT 播放 + `EpgSheet` 节目单 + `LiveManagementView` 直播订阅管理 | 🟡 节目单、自定义直播订阅（URL/本地/M3U/TXT 文本）已做；缺分组解锁、直播源搜索、咪咕 |
+| 直播（直播订阅、分组、节目单、咪咕、刷新、搜索直播源） | `LiveScreensKt`、`LiveView` | `LiveView` M3U/TXT 播放 + `EpgSheet` 节目单 + `LiveManagementView` 直播订阅管理 | ✅ 节目单、自定义直播订阅、批量导入、频道搜索、分组筛选与解锁、EPG；咪咕直播未做 |
 | 我的（观看活动、最近观看、追剧、日历、类型分布、刷剧 TOP3、观看时长统计） | `ProfileScreenKt`、`WatchLibraryScreensKt` | `MineView` + `WatchStatsView` | 🟡 观看活动统计已做（总数/今日/7天/本月/电影剧集/TOP3/类型分布）+ 观看历史管理（清空未收藏/清空全部/上限生效）+ 追剧日历（按检查日期分组、最近/最早排序、只看有更新）；观看时长统计已接入（播放中按秒累计、TOP5、总时长） |
 | 设置/资料库（订阅、站源管理、播放设置、显示、缓存、备份恢复、TMDB、弹幕 API、Python 源、网页主页、主题、日志） | `LibraryScreensKt`（235 条文案） | `MineView` + `ModSettingsView` + `BackupView` | ✅ 订阅/站点/内核/主题/备份恢复(JSON)/缓存管理/运行日志/网页主页（WebHomeView，WKWebView + 地址规范化）；缺 TMDB |
 | 数据模型 | `ArcaneModel`、`WatchEntry`、`PlayerSession` | `AppState`、`WatchHistoryItem` | 🟡 |
