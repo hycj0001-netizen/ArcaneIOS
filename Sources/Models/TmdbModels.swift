@@ -1,5 +1,17 @@
 import Foundation
 
+/// TMDB 搜索结果条目（对应 `TmdbCover` 的 TMDB 匹配）。
+struct TmdbResult: Identifiable, Hashable, Codable {
+    let id: Int
+    let title: String
+    let releaseDate: String
+    let posterPath: String
+    let overview: String
+    let voteAverage: Double
+
+    var year: String { String(releaseDate.prefix(4)) }
+}
+
 /// TMDB 配置（对应 `TmdbCover` 的 `arcane_tmdb_cover` / TMDB 设置）。
 struct TmdbConfig: Codable {
     var apiKey: String = ""
@@ -62,6 +74,21 @@ enum TmdbTools {
     static func yearMatches(_ a: String, _ b: String) -> Bool {
         guard let ya = Int(a), let yb = Int(b) else { return false }
         return abs(ya - yb) <= 1
+    }
+
+    /// 解析 TMDB API 结果条目（电影/电视剧字段回退），纯逻辑可单测。
+    static func parseResult(_ raw: Any?) -> TmdbResult? {
+        guard let d = raw as? [String: Any] else { return nil }
+        let id = (d["id"] as? NSNumber)?.intValue ?? 0
+        let title = (d["title"] as? String) ?? (d["name"] as? String) ?? ""
+        guard id > 0, !title.isEmpty else { return nil }
+        return TmdbResult(
+            id: id, title: title,
+            releaseDate: (d["release_date"] as? String) ?? (d["first_air_date"] as? String) ?? "",
+            posterPath: (d["poster_path"] as? String) ?? "",
+            overview: (d["overview"] as? String) ?? "",
+            voteAverage: (d["vote_average"] as? NSNumber)?.doubleValue ?? 0
+        )
     }
 }
 

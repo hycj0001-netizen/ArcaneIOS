@@ -20,6 +20,8 @@ struct DetailView: View {
     @State private var autoPlayed = false
     @State private var playerVideo: CmsVideo?
     @State private var showPlayer = false
+    @State private var showTmdbMatch = false
+    @State private var appliedTmdb: TmdbResult?
 
     private var v: CmsVideo { detail ?? video }
 
@@ -86,6 +88,11 @@ struct DetailView: View {
             } label: {
                 Label("查找其它站源", systemImage: "magnifyingglass")
             }
+            Button {
+                showTmdbMatch = true
+            } label: {
+                Label("匹配 TMDB 封面", systemImage: "photo.on.rectangle")
+            }
         }
         .fullScreenCover(isPresented: $showPlayer) {
             if let pv = playerVideo, let ep = activeEpisode {
@@ -94,9 +101,27 @@ struct DetailView: View {
                 }
             }
         }
+        .sheet(isPresented: $showTmdbMatch) {
+            TmdbMatchView(video: v) { result in
+                applyTmdb(result)
+            }
+        }
         .onChange(of: sourceIndex) { newValue in
             rememberLine(index: newValue)
         }
+    }
+
+    /// 应用 TMDB 匹配：替换封面与简介（用匹配结果构造新影片）。
+    private func applyTmdb(_ result: TmdbResult) {
+        guard let url = TmdbTools.posterURL(path: result.posterPath, config: TmdbStore.load()) else { return }
+        let newV = CmsVideo(
+            id: v.id, name: v.name, pic: url.absoluteString, remark: v.remark, year: result.year.isEmpty ? v.year : result.year,
+            typeName: v.typeName, area: v.area, lang: v.lang, actor: v.actor, director: v.director,
+            content: result.overview.isEmpty ? v.content : result.overview, playFrom: v.playFrom,
+            episodes: v.episodes, siteKey: v.siteKey
+        )
+        detail = newV
+        appliedTmdb = result
     }
 
     @ToolbarContentBuilder

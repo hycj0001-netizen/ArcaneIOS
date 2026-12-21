@@ -7,7 +7,7 @@
 
 | Android 页面/模块 | 关键类 | iOS 对应 | 状态 |
 |---|---|---|---|
-| 首页（轮播、推荐、历史观看、追剧、搜索站源） | `HomeScreenKt`（1600 KB） | `HomeView`：站点横条/最新/分类/网格/下拉刷新 + Hero 轮播 + 历史观看横条 + 追剧横条 | 🟡 轮播/历史/追剧/搜索站源快捷入口/推荐排序（默认/名称/年份/更新优先）已做；豆瓣热榜（DoubanHot，榜单 HTML 解析 + 按片名搜索）已做；缺 TMDB |
+| 首页（轮播、推荐、历史观看、追剧、搜索站源） | `HomeScreenKt`（1600 KB） | `HomeView`：站点横条/最新/分类/网格/下拉刷新 + Hero 轮播 + 历史观看横条 + 追剧横条 | 🟡 轮播/历史/追剧/搜索站源快捷入口/推荐排序/豆瓣热榜/TMDB 匹配已做 |
 | 搜索（聚合、搜索历史、热搜、置顶来源、并发数、网格/列表切换） | `BrowseScreensKt`、`SearchPages`、`SearchGroup` | `SearchView` 聚合搜索 | 🟡 搜索历史/置顶来源/视图切换/热搜榜（按词频）/并发站源数可配置（2~12）已做 |
 | 详情（简介展开/收起、选集、换线、同片其它站源、TMDB 季/演员、猜你喜欢） | `DetailAndPersonKt`、`DetailEpisodesKt`、`DetailPage` | `DetailView` | ✅ 简介展开/收起 + 选集倒序/跳转/精简集名 + 其它站源搜索 + 猜你喜欢；演员/TMDB 季信息未做 |
 | 播放器（内核切换、线路、选集、字幕、音轨、倍速、画中画、投屏、锁屏、跳过片头片尾、屏幕比例、长按倍速、弹幕） | `PlayerScreenKt`（3345 KB） | `PlayerView`（AVPlayer + VLC） | 🟡 有内核切换/倍速/选集/画中画/AirPlay/字幕音轨选择/长按倍速/播放信息/自动下一集/跳过片头片尾/画面比例/锁定播放器/弹幕（粘贴 XML/JSON 或弹幕 API 模板拉取）；投屏控制与弹幕发送（本地即时弹幕）已做 |
@@ -33,7 +33,7 @@
 | `ProgressOverlay` | 进度浮层 | ✅ 播放页可开关的迷你进度条浮层（ProgressOverlayView） |
 | `DetailAuto` / `DetailPage` | 进详情页自动播放（`detail_autoplay`、`detail_pull_play`） | ✅ 自动播放已做（设置可开）；下滑小窗逻辑与 MiniPlayerView 已做（详情页下拉手势触发） |
 | `DoubanHot` | 豆瓣热榜 | ✅ 榜单 HTML 解析 + 搜索（首页 🔥 入口） |
-| `TmdbCover` | TMDB 封面（`arcane_tmdb_cover`） | 🟡 TMDB 配置页（API Key/图片反代/尺寸）+ 封面 URL 构造 + 标题匹配评分；在线拉取元数据待接 |
+| `TmdbCover` | TMDB 封面（`arcane_tmdb_cover`） | ✅ TMDB 配置 + 在线搜索/详情（Bearer/v3）+ 详情页匹配面板（TmdbMatchView）应用封面与简介 + 标题评分 |
 | `DownloadCenter` | 下载中心（`arcane_downloads`，954 KB 类） | ✅ 队列下载/暂停继续/进度/移除/仅Wi-Fi开关/详情页入队/下载完成内置播放（LocalPlayerView）/下载完成本地通知（UNUserNotificationCenter，权限开关） |
 | `MediaLibrary` / `MediaLibraryPosterFill` | 媒体库与海报填充 | ✅ 媒体库页（收藏+历史去重聚合、按站源/年份/类型分组） |
 | `PosterMode` / `PosterPetal` / `PosterCaptionFix` / `HeroHeight` / `HeroText` | 海报模式、海报花瓣、标题修复、首页高度与文字 | ✅ 3 种海报样式 + 标题截断 + Hero 轮播/高度可调 |

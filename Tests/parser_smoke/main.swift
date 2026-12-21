@@ -713,5 +713,18 @@ for scalar in "VIP体育".unicodeScalars { lockDigits += String(scalar.value % 1
 check(LiveGroupLockStore.verify(password: lockDigits + "2026", forGroup: "VIP体育"), "分组解锁口令校验")
 check(!LiveGroupLockStore.verify(password: "wrong", forGroup: "VIP体育"), "错误口令拒绝")
 
+// 54. TMDB 结果解析（TmdbClient.parseResult）
+let tmdbJSON: [String: Any] = [
+    "id": 123, "title": "测试电影", "release_date": "2024-05-01",
+    "poster_path": "/abc.jpg", "overview": "简介", "vote_average": 8.5
+]
+let tmdbResult = TmdbTools.parseResult(tmdbJSON)
+check(tmdbResult?.id == 123 && tmdbResult?.title == "测试电影", "TMDB 条目解析")
+check(tmdbResult?.year == "2024" && tmdbResult?.posterPath == "/abc.jpg", "TMDB 年份与封面路径")
+check(tmdbResult?.voteAverage == 8.5 && tmdbResult?.overview == "简介", "TMDB 评分与简介")
+let tmdbTV: [String: Any] = ["id": 9, "name": "剧集名", "first_air_date": "2023-01-01"]
+check(TmdbTools.parseResult(tmdbTV)?.title == "剧集名" && TmdbTools.parseResult(tmdbTV)?.year == "2023", "TMDB 电视剧字段回退")
+check(TmdbTools.parseResult(["id": 0]) == nil && TmdbTools.parseResult("bad") == nil, "TMDB 非法条目返回 nil")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)
