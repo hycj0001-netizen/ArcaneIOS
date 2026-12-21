@@ -738,5 +738,16 @@ check(ScheduleTools.groupByDay(scheds, calendar: cal).count == scheds.count, "�
 check(ScheduleTools.title(EpisodeSchedule(showName: "剧", episode: 3, airDate: now)) == "第 3 集", "排期标题")
 check(ScheduleTools.title(EpisodeSchedule(showName: "剧", episode: 3, airDate: now, title: "大结局")) == "大结局", "排期自定义标题")
 
+// 56. 播放手势（GestureTools）
+check(GestureTools.horizontalAction(startX: 100, screenWidth: 400) == "speed" && GestureTools.horizontalAction(startX: 300, screenWidth: 400) == "seek", "左右半屏手势")
+check(GestureTools.volume(from: 0.5, dy: -100) == 1.0 && GestureTools.volume(from: 0.5, dy: 100) == 0.0, "上下滑音量钳制")
+check(GestureTools.volume(from: 0.5, dy: -20) == 0.6, "小幅上滑音量")
+check(GestureTools.doubleTapAction(x: 50, screenWidth: 400) == "back10", "左侧双击后退")
+check(GestureTools.doubleTapAction(x: 350, screenWidth: 400) == "forward10", "右侧双击前进")
+check(GestureTools.doubleTapAction(x: 200, screenWidth: 400) == "togglePlay", "中间双击暂停")
+check(GestureTools.seekTime(current: 100, delta: 10, duration: 200) == 110, "跳转时间")
+check(GestureTools.seekTime(current: 195, delta: 10, duration: 200) == 200, "跳转钳制到时长")
+check(GestureTools.seekTime(current: 5, delta: -10, duration: 200) == 0, "跳转钳制到 0")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

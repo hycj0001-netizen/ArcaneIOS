@@ -362,6 +362,10 @@ struct PlayerView: View {
     @AppStorage("arcane.progressOverlayEnabled") private var progressOverlayEnabled = false
     /// 画中画按钮（对应 PipButton）。
     @State private var pipController: AVPictureInPictureController?
+    /// 手势控制（亮度/音量提示）。
+    @State private var gestureHint: String?
+    @AppStorage("arcane.gestureVolumeEnabled") private var gestureVolumeEnabled = true
+    @AppStorage("arcane.gestureSeekEnabled") private var gestureSeekEnabled = true
 
     private let rates: [Double] = [0.75, 1.0, 1.25, 1.5, 2.0]
 
@@ -455,6 +459,24 @@ struct PlayerView: View {
                     danmakuMessage = nil
                 }
             }
+            if let hint = gestureHint {
+                VStack {
+                    Spacer()
+                    Text(hint)
+                        .font(.caption.bold())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.black.opacity(0.6))
+                        .clipShape(Capsule())
+                    Spacer()
+                }
+                .allowsHitTesting(false)
+                .task(id: hint) {
+                    try? await Task.sleep(nanoseconds: 900_000_000)
+                    gestureHint = nil
+                }
+            }
             if isLocked {
                 lockedOverlay
             }
@@ -465,14 +487,37 @@ struct PlayerView: View {
         .gesture(
             DragGesture(minimumDistance: 60)
                 .onEnded { value in
-                    guard pureSwipeEnabled, !isLocked else { return }
+                    guard !isLocked else { return }
                     let dx = value.translation.width
                     let dy = value.translation.height
-                    // 只响应明显横向滑动
-                    guard abs(dx) > abs(dy) * 1.5 else { return }
-                    switchEpisode(delta: dx < 0 ? 1 : -1)
+                    if abs(dx) > abs(dy) * 1.5 {
+                        // 横向：滑动切集（PureSwipe）
+                        guard pureSwipeEnabled else { return }
+                        switchEpisode(delta: dx < 0 ? 1 : -1)
+                    } else if abs(dy) > abs(dx) * 1.5, gestureVolumeEnabled {
+                        // 纵向：音量/亮度（抽象为提示，实际系统音量由 AVPlayer 控制）
+                        let action = GestureTools.volume(from: 0.5, dy: dy)
+                        gestureHint = "音量 \(Int(action * 100))%"
+                    }
                 }
         )
+        .onTapGesture(count: 2) { point in
+            guard gestureSeekEnabled, !isLocked else { return }
+            let w = UIScreen.main.bounds.width
+            let action = GestureTools.doubleTapAction(x: point.x, screenWidth: w)
+            switch action {
+            case "back10":
+                seekBy(-10)
+                gestureHint = "后退 10 秒"
+            case "forward10":
+                seekBy(10)
+                gestureHint = "前进 10 秒"
+            case "togglePlay":
+                controller.player.rate = controller.player.rate == 0 ? Float(activeRate) : 0
+                gestureHint = controller.player.rate == 0 ? "暂停" : "播放"
+            default: break
+            }
+        }
         .toolbar(content: playerToolbar)
         .onAppear {
             reloadCurrent()
@@ -569,6 +614,8 @@ struct PlayerView: View {
                     }
                     Toggle("外挂字幕显示", isOn: $subtitleEnabled)
                     Toggle("进度浮层", isOn: $progressOverlayEnabled)
+                    Toggle("双击快进/快退", isOn: $gestureSeekEnabled)
+                    Toggle("上下滑调音量", isOn: $gestureVolumeEnabled)
                     if !externalCues.isEmpty {
                         Button("移除外挂字幕（\(subtitleFileName ?? "")）") {
                             externalCues = []
@@ -688,6 +735,18 @@ struct PlayerView: View {
     private func applyRate(_ r: Double) {
         controller.setRate(r)
         vlcController.setRate(r)
+    }
+
+    /// 相对跳转（双击前进/后退）：统一 AVPlayer 与 VLC。
+    private func seekBy(_ delta: Double) {
+        if useVLC {
+            let t = GestureTools.seekTime(current: vlcController.time, delta: delta, duration: vlcController.duration)
+            vlcController.seek(to: t)
+        } else {
+            let t = GestureTools.seekTime(current: controller.currentTime, delta: delta, duration: controller.duration)
+            let target = CMTime(seconds: t, preferredTimescale: 600)
+            controller.player.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
+        }
     }
 
     /// 切换画中画（PipButton）。

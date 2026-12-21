@@ -105,6 +105,7 @@ jobs:
             Sources/Models/OtherSourcesModels.swift \
             Sources/Models/LiveSearchModels.swift \
             Sources/Models/ScheduleModels.swift \
+            Sources/Models/GestureModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

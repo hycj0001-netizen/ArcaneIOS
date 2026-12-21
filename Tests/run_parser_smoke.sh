@@ -44,6 +44,7 @@ swiftc -swift-version 5 -O -o "$OUT" \
   "$ROOT/Sources/Models/OtherSourcesModels.swift" \
   "$ROOT/Sources/Models/LiveSearchModels.swift" \
   "$ROOT/Sources/Models/ScheduleModels.swift" \
+  "$ROOT/Sources/Models/GestureModels.swift" \
   "$ROOT/Sources/Services/CmsParser.swift" \
   "$ROOT/Sources/Services/CmsClient.swift" \
   "$ROOT/Sources/Services/SubscriptionLoader.swift" \
