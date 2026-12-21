@@ -99,6 +99,7 @@ jobs:
             Sources/Models/AnimationModels.swift \
             Sources/Models/KeyControlModels.swift \
             Sources/Models/PreloadModels.swift \
+            Sources/Models/MiniPlayerModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

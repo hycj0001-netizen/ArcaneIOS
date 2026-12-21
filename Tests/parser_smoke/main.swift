@@ -650,5 +650,16 @@ check(!ImageGuard.isSafe("javascript:alert(1)") && !ImageGuard.isSafe("data:text
 check(ImageGuard.normalize("//cdn/p.jpg") == "https://cdn/p.jpg", "协议相对地址补全")
 check(ImageGuard.normalize("javascript:alert(1)").isEmpty, "非法封面规范化为空")
 
+// 49. 小窗/画中画（MiniPlayerTools）
+check(MiniPlayerTools.shouldOpen(enabled: true, pullDistance: 150, isScrollingDown: true), "下拉超阈值触发小窗")
+check(!MiniPlayerTools.shouldOpen(enabled: false, pullDistance: 150, isScrollingDown: true), "开关关闭不触发")
+check(!MiniPlayerTools.shouldOpen(enabled: true, pullDistance: 50, isScrollingDown: true), "下拉不足不触发")
+check(!MiniPlayerTools.shouldOpen(enabled: true, pullDistance: 150, isScrollingDown: false), "上滑不触发")
+check(MiniPlayerTools.badgeText(title: "片名", episode: "第1集") == "片名 · 第1集", "徽章标题")
+check(MiniPlayerTools.badgeText(title: "片名", episode: "").count <= 24, "徽章标题截断")
+check(MiniPlayerTools.pipAvailable(systemSupported: true, hasURL: true, isLive: false), "画中画可用")
+check(!MiniPlayerTools.pipAvailable(systemSupported: false, hasURL: true, isLive: false) && !MiniPlayerTools.pipAvailable(systemSupported: true, hasURL: true, isLive: true), "画中画不可用条件")
+check(MiniPlayerTools.size(width: 240).height == 135, "小窗 16:9 尺寸")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

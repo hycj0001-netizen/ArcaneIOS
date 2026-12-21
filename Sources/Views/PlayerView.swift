@@ -358,6 +358,8 @@ struct PlayerView: View {
     @AppStorage(SubtitleSettings.enabledKey) private var subtitleEnabled = true
     /// 进度浮层（对应 ProgressOverlay）。
     @AppStorage("arcane.progressOverlayEnabled") private var progressOverlayEnabled = false
+    /// 画中画按钮（对应 PipButton）。
+    @State private var pipController: AVPictureInPictureController?
 
     private let rates: [Double] = [0.75, 1.0, 1.25, 1.5, 2.0]
 
@@ -584,6 +586,11 @@ struct PlayerView: View {
                         Label("锁定播放器", systemImage: "lock.fill")
                     }
                     Divider()
+                    if MiniPlayerTools.pipAvailable(
+                        systemSupported: AVPictureInPictureController.isPictureInPictureSupported(),
+                        hasURL: !episode.url.isEmpty, isLive: false) {
+                        Button("画中画") { togglePip() }
+                    }
                     if CastingTools.canCast(url: episode.url) {
                         Menu("投屏到电视") {
                             // AVRoutePickerView 提供系统 AirPlay/DLNA 设备选择
@@ -671,6 +678,21 @@ struct PlayerView: View {
     private func applyRate(_ r: Double) {
         controller.setRate(r)
         vlcController.setRate(r)
+    }
+
+    /// 切换画中画（PipButton）。
+    private func togglePip() {
+        guard AVPictureInPictureController.isPictureInPictureSupported() else { return }
+        if pipController == nil, let layer = controller.player.currentItem != nil ? (AVPlayerLayer()) : nil {
+            layer.player = controller.player
+            pipController = AVPictureInPictureController(playerLayer: layer)
+        }
+        guard let pip = pipController else { return }
+        if pip.isPictureInPictureActive {
+            pip.stopPictureInPicture()
+        } else if pip.isPictureInPicturePossible {
+            pip.startPictureInPicture()
+        }
     }
 
     /// 从文件导入外挂字幕（SRT/VTT/ASS）。
