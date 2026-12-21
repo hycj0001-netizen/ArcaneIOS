@@ -467,7 +467,7 @@ struct PlayerView: View {
             DanmakuImportSheet(input: $danmakuInput, errorText: danmakuError, count: danmakuComments.count, onImport: importDanmaku)
         }
         .fileImporter(isPresented: $showSubtitleImporter, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
-            guard let url = try? result.get() else { return }
+            guard let urls = try? result.get(), let url = urls.first else { return }
             loadSubtitleFile(url)
         }
         .sheet(isPresented: $showingInfo) {
