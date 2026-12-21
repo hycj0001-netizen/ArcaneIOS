@@ -108,6 +108,7 @@ struct ModSettingsView: View {
             }
             Section("搜索") {
                 Toggle("默认精确搜索", isOn: $modPrefs.exactSearch)
+                Stepper("并发站源数：\(modPrefs.searchConcurrency)", value: $modPrefs.searchConcurrency, in: 2...12)
             }
             Section("历史") {
                 Picker("观看历史上限", selection: $modPrefs.historyLimit) {

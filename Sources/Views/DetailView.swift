@@ -81,6 +81,11 @@ struct DetailView: View {
             } label: {
                 Label(appState.isFavorite(v) ? "取消收藏" : "收藏", systemImage: appState.isFavorite(v) ? "star.slash" : "star")
             }
+            NavigationLink {
+                OtherSourcesView(video: v)
+            } label: {
+                Label("查找其它站源", systemImage: "magnifyingglass")
+            }
         }
         .fullScreenCover(isPresented: $showPlayer) {
             if let pv = playerVideo, let ep = activeEpisode {

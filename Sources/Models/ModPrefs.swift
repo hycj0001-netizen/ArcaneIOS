@@ -33,6 +33,8 @@ final class ModPrefs: ObservableObject {
     @Published var skipOutroSeconds: Int { didSet { save("skip_outro_seconds", skipOutroSeconds) } }
     /// 画面比例（fit/fill/stretch）。
     @Published var aspectMode: String { didSet { save("aspect_mode", aspectMode) } }
+    /// 搜索并发站源数（2~12）。
+    @Published var searchConcurrency: Int { didSet { save("search_concurrency", searchConcurrency) } }
 
     private init() {
         let d = UserDefaults.standard
@@ -56,6 +58,8 @@ final class ModPrefs: ObservableObject {
         skipIntroSeconds = max(0, d.integer(forKey: "arcane.mod.skip_intro_seconds"))
         skipOutroSeconds = max(0, d.integer(forKey: "arcane.mod.skip_outro_seconds"))
         aspectMode = d.string(forKey: "arcane.mod.aspect_mode") ?? AspectMode.fit.rawValue
+        let sc = d.integer(forKey: "arcane.mod.search_concurrency")
+        searchConcurrency = sc >= 2 ? min(12, sc) : 8
     }
 
     private func save(_ key: String, _ value: Any) {

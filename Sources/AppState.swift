@@ -778,7 +778,7 @@ final class AppState: ObservableObject {
         searchResults = []
         // 记录搜索历史（去掉修饰符的原始关键词）
         recordSearchHistory(query.raw)
-        let limited = Array(targets.prefix(8))
+        let limited = Array(targets.prefix(ModPrefs.shared.searchConcurrency))
         var all: [CmsVideo] = []
         let spider = JSSpiderClient()
         await withTaskGroup(of: [CmsVideo].self) { group in

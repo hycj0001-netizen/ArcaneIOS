@@ -683,5 +683,16 @@ check(hot.count == 2 && hot.first?.keyword == "三体" && hot.first?.count == 3,
 check(HotSearchTools.badge(3) == "热" && HotSearchTools.badge(1).isEmpty, "热搜徽章")
 check(HotSearchTools.topKeywords(from: [], limit: 8).isEmpty, "空历史热搜为空")
 
+// 52. 其它站源（OtherSourcesTools）
+let curV = mkVideo("同一部剧", remark: "", episodes: 1)
+var otherV = mkVideo("同一部剧", remark: "", episodes: 1); // 同名不同站
+otherV = CmsVideo(id: otherV.id, name: otherV.name, pic: otherV.pic, remark: otherV.remark, year: otherV.year, typeName: otherV.typeName, area: otherV.area, lang: otherV.lang, actor: otherV.actor, director: otherV.director, content: otherV.content, playFrom: otherV.playFrom, episodes: otherV.episodes, siteKey: "site2")
+var diffV = mkVideo("别的剧", remark: "", episodes: 1)
+diffV = CmsVideo(id: diffV.id, name: diffV.name, pic: diffV.pic, remark: diffV.remark, year: diffV.year, typeName: diffV.typeName, area: diffV.area, lang: diffV.lang, actor: diffV.actor, director: diffV.director, content: diffV.content, playFrom: diffV.playFrom, episodes: diffV.episodes, siteKey: "site2")
+let others = OtherSourcesTools.sameTitleDifferentSite(results: [curV, otherV, diffV], current: curV)
+check(others.count == 1 && others.first?.siteKey == "site2", "同名不同站源筛选")
+check(OtherSourcesTools.groupBySite([otherV, diffV]).count == 1, "其它站源按站 key 分组")
+check(OtherSourcesTools.shouldPrompt(name: "某剧", episodeCount: 0) && !OtherSourcesTools.shouldPrompt(name: "某剧", episodeCount: 3), "无剧集时提示搜索其它站源")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

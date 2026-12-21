@@ -102,6 +102,7 @@ jobs:
             Sources/Models/MiniPlayerModels.swift \
             Sources/Models/LiveBatchModels.swift \
             Sources/Models/HotSearchModels.swift \
+            Sources/Models/OtherSourcesModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \
