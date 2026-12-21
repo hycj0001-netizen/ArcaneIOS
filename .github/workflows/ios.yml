@@ -94,6 +94,8 @@ jobs:
             Sources/Models/CastingModels.swift \
             Sources/Models/DoubanModels.swift \
             Sources/Models/TmdbModels.swift \
+            Sources/Models/WebDavModels.swift \
+            Sources/Models/PythonSourceModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

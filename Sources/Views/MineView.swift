@@ -119,6 +119,16 @@ struct MineView: View {
                     } label: {
                         LabeledContent("TMDB 设置", value: TmdbTools.isValid(TmdbStore.load()) ? "已配置" : "未配置")
                     }
+                    NavigationLink {
+                        WebDavView()
+                    } label: {
+                        LabeledContent("WebDAV / 局域网", value: WebDavTools.status(config: WebDavStore.load()))
+                    }
+                    NavigationLink {
+                        PythonSourceView()
+                    } label: {
+                        LabeledContent("Python 源导入", value: "批量 .py")
+                    }
                 }
 
                 Section("JS 爬虫运行时（M3）") {

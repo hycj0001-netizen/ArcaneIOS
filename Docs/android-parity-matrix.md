@@ -16,7 +16,7 @@
 | 设置/资料库（订阅、站源管理、播放设置、显示、缓存、备份恢复、TMDB、弹幕 API、Python 源、网页主页、主题、日志） | `LibraryScreensKt`（235 条文案） | `MineView` + `ModSettingsView` + `BackupView` | ✅ 订阅/站点/内核/主题/备份恢复(JSON)/缓存管理/运行日志/网页主页（WebHomeView，WKWebView + 地址规范化）；缺 TMDB |
 | 数据模型 | `ArcaneModel`、`WatchEntry`、`PlayerSession` | `AppState`、`WatchHistoryItem` | 🟡 |
 | 爬虫/播放桥 | `spider`(182)、`node`(193)、`playback`(372) | `NodeHost`/`JSBridge`/`JSMessageServer` + `JSSpiderClient`/`JSSpiderParser` | 🟡 csp_ 站点已路由到 /rpc（分类/列表/搜索/详情/playerContent）；JS 运行时未就绪时给出明确提示；待真机引擎包验证 |
-| 局域网/WebDAV/更新 | `lan`(21)、`WebDavStatusSection`、`update` | — | ⬜ |
+| 局域网/WebDAV/更新 | `lan`(21)、`WebDavStatusSection`、`update` | `WebDavView` + `PythonSourceView` | 🟡 WebDAV 连接配置/PROPFIND 状态检测 + Python 源批量导入（.py 过滤/去重/校验）；WebDAV 浏览播放与 py 运行待后续 |
 
 ## 二、mod 层（`com.arcane.android.modfix`，49 个顶层类）
 
@@ -44,7 +44,7 @@
 | `AppCustom` | 自定义应用名/图标（`custom_app_name`/`custom_app_icon`） | ⬜ |
 | `SiteDelete` | 长按删除站点（`arcane_site_delete`） | ✅ 站点管理页删除按钮/左滑删除、持久化、恢复全部 |
 | `LiveBatch` | 直播批量管理 | ⬜ |
-| `PythonBatch` / `PyDirImport` / `PyImportActivity` | Python 源批量/目录导入 | ⬜ |
+| `PythonBatch` / `PyDirImport` / `PyImportActivity` | Python 源批量/目录导入 | ✅ 批量 .py 文件导入、源名去前缀、去重与内容校验（运行需 Python 运行时） |
 | `BrowseActivity` / `Changelog` / `KeyControl` / `ModPrefs` / `AppCustom` | 浏览页、更新日志、按键控制、mod 偏好、自定义应用名 | ✅ Changelog 更新日志页 + AppCustom 自定义应用名 + ModPrefs 设置页 |
 
 ## 三、iOS 现状摘要（2026-12-17）

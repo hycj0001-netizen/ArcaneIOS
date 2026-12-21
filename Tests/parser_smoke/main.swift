@@ -596,5 +596,25 @@ let cands: [(item: String, title: String)] = [("a", "哈利波特1"), ("b", "哈
 check(TmdbTools.bestMatch(query: "哈利波特与魔法石", candidates: cands) == "b", "最佳匹配")
 check(TmdbTools.yearMatches("2020", "2021") && !TmdbTools.yearMatches("2020", "2023"), "年份匹配容差")
 
+// 42. WebDAV（WebDavTools）
+check(WebDavTools.validServer("https://dav.example.com") && WebDavTools.validServer("http://192.168.1.1:5005"), "WebDAV 地址校验")
+check(!WebDavTools.validServer("ftp://a.com") && !WebDavTools.validServer("not url"), "非法 WebDAV 地址")
+check(WebDavTools.normalizePath("movies/") == "/movies" && WebDavTools.normalizePath("/") == "/", "远程路径规范化")
+check(WebDavTools.fileURL(server: "https://dav.example.com/", path: "movies/a.mkv")?.absoluteString == "https://dav.example.com/movies/a.mkv", "WebDAV 文件 URL")
+check(WebDavTools.isVideo("film.MKV") && WebDavTools.isVideo("x.mp4") && !WebDavTools.isVideo("x.txt"), "视频文件识别")
+check(WebDavTools.isSubtitle("a.srt") && WebDavTools.isSubtitle("b.ass") && !WebDavTools.isSubtitle("c.mp4"), "字幕文件识别")
+var wd = WebDavConfig(); check(WebDavTools.status(config: wd) == "未配置", "WebDAV 未配置状态")
+wd.server = "https://dav.example.com"; check(WebDavTools.status(config: wd).contains("匿名"), "WebDAV 匿名状态")
+
+// 43. Python 源（PythonSourceTools）
+check(PythonSourceTools.isPythonFile("csp_demo.py") && !PythonSourceTools.isPythonFile("demo.js"), "Python 文件识别")
+check(PythonSourceTools.sourceName(from: "csp_我的源.py") == "我的源", "源名称去前缀")
+check(PythonSourceTools.sourceName(from: "plain.py") == "plain", "普通源名称")
+let pyItems = [("a.py", "def init(self): pass"), ("a.py", "class A: pass"), ("b.js", "var x=1;"), ("csp_c.py", "import requests")]
+let pyParsed = PythonSourceTools.filter(pyItems)
+check(pyParsed.count == 2, "批量过滤去重（.py 且按名称）")
+check(pyParsed.map { $0.name } == ["a", "c"], "过滤后源名称")
+check(PythonSourceTools.looksValid("def init(self): pass") && !PythonSourceTools.looksValid("hello"), "Python 内容校验")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

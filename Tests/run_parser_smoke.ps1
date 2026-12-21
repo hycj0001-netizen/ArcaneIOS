@@ -44,6 +44,8 @@ $sources = @(
   (Join-Path $root 'Sources\Models\CastingModels.swift'),
   (Join-Path $root 'Sources\Models\DoubanModels.swift'),
   (Join-Path $root 'Sources\Models\TmdbModels.swift'),
+  (Join-Path $root 'Sources\Models\WebDavModels.swift'),
+  (Join-Path $root 'Sources\Models\PythonSourceModels.swift'),
   (Join-Path $root 'Sources\Services\CmsParser.swift'),
   (Join-Path $root 'Sources\Services\CmsClient.swift'),
   (Join-Path $root 'Sources\Services\SubscriptionLoader.swift'),
