@@ -14,7 +14,7 @@ struct PosterImage: View {
     }
 
     @ViewBuilder private var imageContent: some View {
-        if let u = URL(string: url), !url.isEmpty {
+        if let safe = Optional(ImageGuard.normalize(url)), !safe.isEmpty, let u = URL(string: safe) {
             AsyncImage(url: u) { phase in
                 switch phase {
                 case .success(let image):

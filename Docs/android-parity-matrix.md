@@ -29,8 +29,8 @@
 | `LineProbe` / `LineBadge` / `LineBadgeText` | 线路探测、线路徽章 | ✅ LineBadge 徽章推断 + LineProbe 线路质量评分/探测标签/按质量降序（详情页线路选择器） |
 | `SubSwitch` / `SubPopup` / `SubtitleKeep` | 字幕切换、字幕弹窗、字幕保持 | ✅ 播放页「字幕 / 音轨」选择面板（AVMediaSelectionGroup）+ 外挂字幕加载（SRT/VTT/ASS 解析、fileImporter 导入、字幕叠加层、字号/位置设置） |
 | `MpvInline` / `MpvKernel` / `MpvPlayerActivity` | MPV 内联/内核选择/播放页 | 🟡 内核选择已做（AVPlayer/VLC） |
-| `PipButton` / `PipBadgeOverlay` | 画中画按钮与徽章浮层（`modfix_pip_browse`/`modfix_pip_exit`） | 🟡 原生 PiP 可用，缺按钮与浮层 |
-| `ProgressOverlay` | 进度浮层 | 🟡 播放信息面板显示进度/时长；浮层未做 |
+| `PipButton` / `PipBadgeOverlay` | 画中画按钮与徽章浮层 | 🟡 系统原生 PiP 可用（AVPlayerViewController），独立按钮与浮层未做 |
+| `ProgressOverlay` | 进度浮层 | ✅ 播放页可开关的迷你进度条浮层（ProgressOverlayView） |
 | `DetailAuto` / `DetailPage` | 进详情页自动播放（`detail_autoplay`、`detail_pull_play`） | 🟡 自动播放已做（设置可开）；下滑小窗未做 |
 | `DoubanHot` | 豆瓣热榜 | ⬜ |
 | `TmdbCover` | TMDB 封面（`arcane_tmdb_cover`） | 🟡 TMDB 配置页（API Key/图片反代/尺寸）+ 封面 URL 构造 + 标题匹配评分；在线拉取元数据待接 |
@@ -38,7 +38,7 @@
 | `MediaLibrary` / `MediaLibraryPosterFill` | 媒体库与海报填充 | ✅ 媒体库页（收藏+历史去重聚合、按站源/年份/类型分组） |
 | `PosterMode` / `PosterPetal` / `PosterCaptionFix` / `HeroHeight` / `HeroText` | 海报模式、海报花瓣、标题修复、首页高度与文字 | ⬜ |
 | `PureSwipe` | 纯滑动选集（`pure_swipe_episodes`） | ✅ 播放页左右滑动切集 + 上一集/下一集菜单 + 开关（PureSwipeTools） |
-| `PreloadSettings` / `ImageGuard` | 预加载设置（`preload_master`）、图片保护 | 🟡 设置项与偏好已接（预加载开关/选集模式/长按倍速/自动下一集/跳片头尾/比例）；缺实际预加载与图片保护 |
+| `PreloadSettings` / `ImageGuard` | 预加载设置（`preload_master`）、图片保护 | ✅ 预加载开关 + 下一集 range 预热（PreloadTools FIFO）+ 图片保护（ImageGuard scheme 校验，接入 PosterImage） |
 | `ThemeUtil` / `AnimStyle` / `NavFade` / `ExitSmooth` | 主题、动画样式、导航淡入淡出、平滑退出 | ✅ 4 套主题 + 播放进出场动画样式 + 导航淡入淡出强度（作用于根视图）+ 平滑退出开关 |
 | `BadgeSeed` / `BadgeEdit` / `BadgeLabel` / `BadgeMod` | 徽章系统（种子、编辑、标签） | ✅ 7 个内置徽章规则 + 自定义添加/删除/恢复默认 + 影片卡片叠加 |
 | `AppCustom` | 自定义应用名/图标（`custom_app_name`/`custom_app_icon`） | ⬜ |

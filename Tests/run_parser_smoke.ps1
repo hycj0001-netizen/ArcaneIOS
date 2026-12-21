@@ -48,6 +48,7 @@ $sources = @(
   (Join-Path $root 'Sources\Models\PythonSourceModels.swift'),
   (Join-Path $root 'Sources\Models\AnimationModels.swift'),
   (Join-Path $root 'Sources\Models\KeyControlModels.swift'),
+  (Join-Path $root 'Sources\Models\PreloadModels.swift'),
   (Join-Path $root 'Sources\Services\CmsParser.swift'),
   (Join-Path $root 'Sources\Services\CmsClient.swift'),
   (Join-Path $root 'Sources\Services\SubscriptionLoader.swift'),

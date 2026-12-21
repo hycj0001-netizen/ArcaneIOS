@@ -98,6 +98,7 @@ jobs:
             Sources/Models/PythonSourceModels.swift \
             Sources/Models/AnimationModels.swift \
             Sources/Models/KeyControlModels.swift \
+            Sources/Models/PreloadModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

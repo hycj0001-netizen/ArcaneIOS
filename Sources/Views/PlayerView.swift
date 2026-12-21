@@ -33,6 +33,9 @@ final class PlayerController: ObservableObject {
     var onAutoNext: ((CmsEpisode) -> Void)?
     /// 播放中每秒回调（供上层累计观看时长）。
     var onWatchTick: (() -> Void)?
+    /// 预加载开关（对应 PreloadSettings）。
+    var preloadEnabled = false
+    private var preloadURLs: [String] = []
     private var didSkipIntro = false
     private var didSkipOutro = false
     private var endObserver: NSObjectProtocol?
@@ -161,6 +164,18 @@ final class PlayerController: ObservableObject {
     var hasNextEpisode: Bool {
         guard let v = currentVideo, v.episodes.indices.contains(currentEpisodeIndex) else { return false }
         return v.episodes[currentEpisodeIndex].indices.contains(currentEpisodeIndex + 1)
+    }
+
+    /// 预加载下一集：用 range 请求预热首个分片（0~512KB），结果交给系统 URLCache。
+    func preloadNext(urlString: String) {
+        guard preloadEnabled, let url = URL(string: urlString),
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return }
+        let key = urlString
+        guard !preloadURLs.contains(key) else { return }
+        preloadURLs = PreloadTools.evict(preloadURLs + [key])
+        var req = URLRequest(url: url)
+        req.setValue("bytes=0-524287", forHTTPHeaderField: "Range")
+        URLSession.shared.dataTask(with: req).resume()
     }
 
     /// 播放本地已下载文件：复用直播路径（不记录续播进度、不参与自动下一集）。
@@ -341,6 +356,8 @@ struct PlayerView: View {
     @State private var subtitleFileName: String?
     @State private var showSubtitleImporter = false
     @AppStorage(SubtitleSettings.enabledKey) private var subtitleEnabled = true
+    /// 进度浮层（对应 ProgressOverlay）。
+    @AppStorage("arcane.progressOverlayEnabled") private var progressOverlayEnabled = false
 
     private let rates: [Double] = [0.75, 1.0, 1.25, 1.5, 2.0]
 
@@ -378,6 +395,10 @@ struct PlayerView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             playerSurface
+            if progressOverlayEnabled, !isLocked, !useVLC {
+                ProgressOverlayView(player: controller.player, title: video.name + " " + episode.name)
+                    .ignoresSafeArea()
+            }
             if subtitleEnabled, !externalCues.isEmpty, !useVLC {
                 SubtitleOverlayView(player: controller.player, cues: externalCues)
                     .ignoresSafeArea()
@@ -538,6 +559,7 @@ struct PlayerView: View {
                         Text("加载外挂字幕…")
                     }
                     Toggle("外挂字幕显示", isOn: $subtitleEnabled)
+                    Toggle("进度浮层", isOn: $progressOverlayEnabled)
                     if !externalCues.isEmpty {
                         Button("移除外挂字幕（\(subtitleFileName ?? "")）") {
                             externalCues = []
@@ -731,12 +753,18 @@ struct PlayerView: View {
         controller.onWatchTick = {
             appState.addWatchDuration(seconds: 1, video: video)
         }
+        controller.preloadEnabled = modPrefs.preloadEnabled
         controller.stop()
         vlcController.stop()
         if useVLC {
             vlcController.load(url: playbackURL)
         } else {
             controller.load(video: video, episode: episode, episodeIndex: idx)
+        }
+        // 预加载下一集
+        if let nextIdx = PreloadTools.nextIndex(current: idx, count: video.episodes.first?.count ?? 0),
+           let nextEp = video.episodes.first?[nextIdx] {
+            controller.preloadNext(urlString: nextEp.url)
         }
     }
 

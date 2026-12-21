@@ -637,5 +637,18 @@ check(TrackingCalendarTools.todayOnly([tToday, tOld], now: now, calendar: cal).c
 check(TrackingCalendarTools.filter([tToday, tOld], mode: 0, now: now, calendar: cal).count == 2, "筛选模式 0 全部")
 check(TrackingCalendarTools.filter([tToday, tOld], mode: 2, now: now, calendar: cal).map { $0.video.name } == ["今天"], "筛选模式 2 只看今天")
 
+// 47. 预加载（PreloadTools）
+check(PreloadTools.nextIndex(current: 0, count: 3) == 1 && PreloadTools.nextIndex(current: 2, count: 3) == nil, "下一集索引")
+check(PreloadTools.shouldPreload(enabled: true, hasNext: true, isLive: false), "预加载条件满足")
+check(!PreloadTools.shouldPreload(enabled: false, hasNext: true, isLive: false) && !PreloadTools.shouldPreload(enabled: true, hasNext: true, isLive: true), "关闭/直播不预加载")
+check(PreloadTools.cacheKey("http://a/1") == "arcane.preload.http://a/1", "预加载缓存键")
+check(PreloadTools.evict(["a", "b", "c", "d"], max: 3) == ["b", "c", "d"], "预加载 FIFO 淘汰")
+
+// 48. 图片保护（ImageGuard）
+check(ImageGuard.isSafe("https://a/p.jpg") && ImageGuard.isSafe("http://a/p.jpg"), "安全封面地址")
+check(!ImageGuard.isSafe("javascript:alert(1)") && !ImageGuard.isSafe("data:text/html,x"), "危险 scheme 拒绝")
+check(ImageGuard.normalize("//cdn/p.jpg") == "https://cdn/p.jpg", "协议相对地址补全")
+check(ImageGuard.normalize("javascript:alert(1)").isEmpty, "非法封面规范化为空")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)
