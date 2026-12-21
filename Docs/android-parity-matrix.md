@@ -27,7 +27,7 @@
 | `EpisodeList` | 选集列表模式（`episode_list_mode`） | ✅ 详情页正/倒序、精简集名、跳转到第 N 集、网格/列表样式切换 |
 | `LineFollow` | 换线跟随（记住线路，换源后跟随） | ✅ LineFollowStore 记住每条影片上次线路并自动选中 |
 | `LineProbe` / `LineBadge` / `LineBadgeText` | 线路探测、线路徽章 | ✅ LineBadge 徽章推断 + LineProbe 线路质量评分/探测标签/按质量降序（详情页线路选择器） |
-| `SubSwitch` / `SubPopup` / `SubtitleKeep` | 字幕切换、字幕弹窗、字幕保持 | ✅ 播放页「字幕 / 音轨」选择面板（AVMediaSelectionGroup）+ 外挂字幕加载（SRT/VTT/ASS 解析、fileImporter 导入、字幕叠加层、字号/位置设置） |
+| `SubSwitch` / `SubPopup` / `SubtitleKeep` | 字幕切换、字幕弹窗、字幕保持 | ✅ 播放页「字幕 / 音轨」选择面板（AVMediaSelectionGroup）+ 外挂字幕（SRT/VTT/ASS 解析、fileImporter 导入、主/次双字幕、字幕颜色/背景/粗体样式、字号/位置设置） |
 | `MpvInline` / `MpvKernel` / `MpvPlayerActivity` | MPV 内联/内核选择/播放页 | 🟡 内核选择已做（AVPlayer/VLC） |
 | `PipButton` / `PipBadgeOverlay` | 画中画按钮与徽章浮层 | ✅ 系统原生 PiP + 播放页独立画中画按钮 + 小窗徽章视图（MiniPlayerView/PipBadgeOverlay） |
 | `ProgressOverlay` | 进度浮层 | ✅ 播放页可开关的迷你进度条浮层（ProgressOverlayView） |

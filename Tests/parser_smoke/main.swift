@@ -749,5 +749,19 @@ check(GestureTools.seekTime(current: 100, delta: 10, duration: 200) == 110, "跳
 check(GestureTools.seekTime(current: 195, delta: 10, duration: 200) == 200, "跳转钳制到时长")
 check(GestureTools.seekTime(current: 5, delta: -10, duration: 200) == 0, "跳转钳制到 0")
 
+// 57. 字幕样式与双字幕（HexColorTools / DualSubtitleTools）
+let hc = HexColorTools.components("#FF8000")
+check(abs(hc.r - 1.0) < 0.01 && abs(hc.g - 128.0/255.0) < 0.01 && hc.b < 0.01, "十六进制颜色解析")
+check(HexColorTools.isValid("FFFFFF") && HexColorTools.isValid("#FF4ACF8C") && !HexColorTools.isValid("XYZ"), "颜色合法性校验")
+let prim = [SubtitleCue(id: 0, start: 1, end: 3, text: "主字幕")]
+let sec = [SubtitleCue(id: 0, start: 1, end: 3, text: "Sec")]
+let dual = DualSubtitleTools.combine(primary: prim, secondary: sec, at: 2)
+check(dual.count == 2 && dual[0].isSecondary == false && dual[1].isSecondary == true, "双字幕组合与次序")
+check(DualSubtitleTools.combine(primary: prim, secondary: [], at: 2).count == 1, "无次字幕时只有主字幕")
+let offset = DualSubtitleTools.applyOffset(sec, offset: 0.5)
+check(offset.first?.start == 1.5 && offset.first?.end == 3.5 && offset.first?.text == "Sec", "次字幕时间轴偏移")
+var style = SubtitleStyle()
+check(style.fontSize == 18 && style.secondaryEnabled == false && style.backgroundOpacity == 0.55, "字幕样式默认值")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

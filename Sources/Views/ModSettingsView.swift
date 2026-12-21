@@ -10,6 +10,7 @@ struct ModSettingsView: View {
     @AppStorage("arcane.customAppName.v1") private var customAppName: String = ""
     @AppStorage(SubtitleSettings.sizeKey) private var subtitleSize: Double = 18
     @AppStorage(SubtitleSettings.bottomKey) private var subtitleBottom: Double = 60
+    @State private var subtitleStyle: SubtitleStyle = SubtitleStyleStore.load()
     @AppStorage(AnimationPrefs.animKey) private var animStyleRaw = PlaybackAnimStyle.fade.rawValue
     @AppStorage(AnimationPrefs.navKey) private var navFadeRaw = NavFadeMode.standard.rawValue
     @AppStorage(AnimationPrefs.exitKey) private var smoothExit = false
@@ -86,6 +87,34 @@ struct ModSettingsView: View {
                     Slider(value: $subtitleBottom, in: 20...160, step: 5)
                     Text("\(Int(subtitleBottom))").font(.caption).foregroundStyle(.secondary).frame(width: 32, alignment: .trailing)
                 }
+                HStack {
+                    Text("字幕颜色")
+                    TextField("FFFFFF", text: Binding(
+                        get: { subtitleStyle.textColorHex },
+                        set: { subtitleStyle.textColorHex = $0; SubtitleStyleStore.save(subtitleStyle) }
+                    ))
+                    .font(.caption)
+                    .frame(width: 90)
+                    Text("背景色")
+                    TextField("000000", text: Binding(
+                        get: { subtitleStyle.backgroundColorHex },
+                        set: { subtitleStyle.backgroundColorHex = $0; SubtitleStyleStore.save(subtitleStyle) }
+                    ))
+                    .font(.caption)
+                    .frame(width: 90)
+                }
+                HStack {
+                    Text("背景不透明度")
+                    Slider(value: Binding(
+                        get: { subtitleStyle.backgroundOpacity },
+                        set: { subtitleStyle.backgroundOpacity = $0; SubtitleStyleStore.save(subtitleStyle) }
+                    ), in: 0...1)
+                    Text("\(Int(subtitleStyle.backgroundOpacity * 100))%").font(.caption).foregroundStyle(.secondary).frame(width: 36, alignment: .trailing)
+                }
+                Toggle("字幕粗体", isOn: Binding(
+                    get: { subtitleStyle.bold },
+                    set: { subtitleStyle.bold = $0; SubtitleStyleStore.save(subtitleStyle) }
+                ))
                 Toggle("播完自动下一集", isOn: $modPrefs.autoNextEpisode)
                 Stepper("跳过片头：\(modPrefs.skipIntroSeconds) 秒", value: $modPrefs.skipIntroSeconds, in: 0...600, step: 5)
                 Stepper("跳过片尾：\(modPrefs.skipOutroSeconds) 秒", value: $modPrefs.skipOutroSeconds, in: 0...600, step: 5)

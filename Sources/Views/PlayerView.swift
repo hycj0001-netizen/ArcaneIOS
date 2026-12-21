@@ -355,8 +355,11 @@ struct PlayerView: View {
     @State private var swipeHint: String?
     /// 外挂字幕（对应 SubSwitch）：解析后的字幕条目。
     @State private var externalCues: [SubtitleCue] = []
+    @State private var secondaryCues: [SubtitleCue] = []
     @State private var subtitleFileName: String?
     @State private var showSubtitleImporter = false
+    @State private var showSecondaryImporter = false
+    @State private var subtitleStyle: SubtitleStyle = SubtitleStyleStore.load()
     @AppStorage(SubtitleSettings.enabledKey) private var subtitleEnabled = true
     /// 进度浮层（对应 ProgressOverlay）。
     @AppStorage("arcane.progressOverlayEnabled") private var progressOverlayEnabled = false
@@ -408,7 +411,9 @@ struct PlayerView: View {
                     .ignoresSafeArea()
             }
             if subtitleEnabled, !externalCues.isEmpty, !useVLC {
-                SubtitleOverlayView(player: controller.player, cues: externalCues)
+                SubtitleOverlayView(player: controller.player, cues: externalCues,
+                                    secondaryCues: subtitleStyle.secondaryEnabled ? secondaryCues : [],
+                                    style: subtitleStyle)
                     .ignoresSafeArea()
             }
             if danmakuEnabled, !danmakuComments.isEmpty, !useVLC {
@@ -545,6 +550,10 @@ struct PlayerView: View {
             guard let urls = try? result.get(), let url = urls.first else { return }
             loadSubtitleFile(url)
         }
+        .fileImporter(isPresented: $showSecondaryImporter, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
+            guard let urls = try? result.get(), let url = urls.first else { return }
+            loadSecondarySubtitleFile(url)
+        }
         .sheet(isPresented: $showingInfo) {
             PlayerInfoSheet(
                 video: video,
@@ -610,8 +619,17 @@ struct PlayerView: View {
                     Button {
                         showSubtitleImporter = true
                     } label: {
-                        Text("加载外挂字幕…")
+                        Text("加载主字幕…")
                     }
+                    Button {
+                        showSecondaryImporter = true
+                    } label: {
+                        Text("加载第二字幕…")
+                    }
+                    Toggle("显示第二字幕", isOn: Binding(
+                        get: { subtitleStyle.secondaryEnabled },
+                        set: { subtitleStyle.secondaryEnabled = $0; SubtitleStyleStore.save(subtitleStyle) }
+                    ))
                     Toggle("外挂字幕显示", isOn: $subtitleEnabled)
                     Toggle("进度浮层", isOn: $progressOverlayEnabled)
                     Toggle("双击快进/快退", isOn: $gestureSeekEnabled)
@@ -774,6 +792,19 @@ struct PlayerView: View {
         danmakuEnabled = true
         danmakuSendText = ""
         swipeHint = "已发送：\(text)"
+    }
+
+    /// 导入第二字幕。
+    private func loadSecondarySubtitleFile(_ url: URL) {
+        guard url.startAccessingSecurityScopedResource() else { return }
+        defer { url.stopAccessingSecurityScopedResource() }
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return }
+        let cues = SubtitleParser.parse(text)
+        if cues.isEmpty { swipeHint = "第二字幕无法解析"; return }
+        secondaryCues = cues
+        subtitleStyle.secondaryEnabled = true
+        SubtitleStyleStore.save(subtitleStyle)
+        swipeHint = "已加载第二字幕 \(cues.count) 条"
     }
 
     /// 从文件导入外挂字幕（SRT/VTT/ASS）。
