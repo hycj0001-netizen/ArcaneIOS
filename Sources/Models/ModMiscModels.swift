@@ -1,7 +1,70 @@
 import Foundation
 
+/// 按订阅隔离的站点隐藏/删除名单（对应 `SiteDelete` + beta135「更新订阅恢复已删站点」）。
+/// - 每个订阅各自维护被删站点 key；
+/// - 更新某个订阅只清掉该订阅的名单，删掉的站点随更新回来；
+/// - 其它未更新订阅的名单保持不变。
+struct SubscriptionHiddenSites: Equatable, Codable {
+    private(set) var bySubscription: [String: Set<String>] = [:]
+
+    static let empty = SubscriptionHiddenSites()
+
+    init() {}
+
+    func hiddenKeys(for subscriptionID: String) -> Set<String> {
+        bySubscription[subscriptionID] ?? []
+    }
+
+    func hiddenCount(for subscriptionID: String) -> Int {
+        hiddenKeys(for: subscriptionID).count
+    }
+
+    mutating func delete(_ siteKey: String, for subscriptionID: String) {
+        bySubscription[subscriptionID, default: []].insert(siteKey)
+    }
+
+    /// 手动「恢复全部已删除站点」：只针对当前订阅。
+    mutating func restoreAll(for subscriptionID: String) {
+        bySubscription.removeValue(forKey: subscriptionID)
+    }
+
+    /// 更新订阅成功：清掉该订阅的隐藏名单（删掉的站点回来），其它订阅不受影响。
+    mutating func restoreOnUpdate(subscriptionID: String) {
+        bySubscription.removeValue(forKey: subscriptionID)
+    }
+
+    /// 订阅被移除时清理它自己的名单。
+    mutating func removeSubscription(_ subscriptionID: String) {
+        bySubscription.removeValue(forKey: subscriptionID)
+    }
+
+    /// 旧版全局名单 → 归到当前订阅（一次性迁移）。
+    static func migrated(legacyKeys: Set<String>, to subscriptionID: String?) -> SubscriptionHiddenSites {
+        var sites = SubscriptionHiddenSites()
+        if let id = subscriptionID, !legacyKeys.isEmpty {
+            sites.bySubscription[id] = legacyKeys
+        }
+        return sites
+    }
+}
+
 /// 站点删除（对应 `SiteDelete` / `arcane_site_delete`）：用户主动删除的站点 key，持久化。
 enum SiteDeleteStore {
+    /// 按订阅存放的删除名单（JSON：SubscriptionHiddenSites）。
+    static let bySubscriptionKey = "arcane.siteDeletedBySub.v1"
+
+    static func saveBySubscription(_ value: SubscriptionHiddenSites) {
+        if let data = try? JSONEncoder().encode(value) {
+            UserDefaults.standard.set(data, forKey: bySubscriptionKey)
+        }
+    }
+
+    static func loadBySubscription() -> SubscriptionHiddenSites? {
+        guard let data = UserDefaults.standard.data(forKey: bySubscriptionKey),
+              let value = try? JSONDecoder().decode(SubscriptionHiddenSites.self, from: data) else { return nil }
+        return value
+    }
+
     static let key = "arcane.siteDeleted.v1"
     static let enabledKey = "arcane.siteDeleteEnabled.v1"
     static let historyKey = "arcane.siteDeleteHistory.v1"

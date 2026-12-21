@@ -31,6 +31,7 @@ APK 无法机械转成 IPA，因此这里逐模块用 iOS 原生实现等价功�
 - [ ] M3 余项：把 csp_ 源路由进 JSBridge（需 Node 运行时实测）、引擎包（index.js/index.config.js）安装流程、Python 运行时、弹幕、多仓、直播 JSON 源
 - [x] 线路徽章包（对应 APK `assets/badge-builtin` / `BadgeSeed` / `MediaBadgeStore`）：从 APK 还原 5 套离线包 Gold（默认第一）、Obsidian（第二）、Glow Bar、Elite、VoidXO Tinted，共 655 条规则 + 655 个本地图标；`BadgePackMatcher` 正则匹配、显式分辨率防误标（720P 不被 4K 规则误标、多分辨率并存宁缺勿错）、分辨率>HDR>其余排序、最多两条；大小默认 60%（30%~100% 可调）；`BadgePackSettingsView` 可切换启用的包、修改每个包的订阅地址并重新下载（失败保留原规则）、恢复内置离线规则；详情页线路选择器接入 `LineBadgePackView`（图标徽章 + 文字兜底）；`Scripts/prepare_badge_packs.py` 可重复还原；+20 断言（总计 387）
 - [x] 详情页海报池（对应 TMDB 设置 / beta18/51~53/56~58）：`PosterDisplayMode` 固定 / 随机 / 轮播三种展示方式（默认固定，TMDB 设置页可切）；`PosterPool` 解析 `images.posters` 并按「无字优先、有字补齐、评分降序、按 file_path 去重、最多 20 张」组池；`PosterCarouselGuard` 用代次令牌 + 8 秒最小翻页间隔守卫保证单链计时；`TmdbClient.posterPool(id:)` 在线拉取 `/movie/{id}/images`；本地按站点+视频缓存海报池（最多 300 条）下次进详情恢复；详情页头部按模式取图；+14 断言（总计 401）
+- [x] 重播按钮 + 站点删除名单按订阅隔离（对应 beta133 / beta135）：播放页选集条左侧加「重播」胶囊（与选集同款样式，AVPlayer 与 VLC 都 seek 到 0 后自动播放、当前倍速保持、清掉当前集续播进度；画中画小窗里不出现）；`SubscriptionHiddenSites` 按订阅保存被删站点 key（`arcane.siteDeletedBySub.v1`，旧版全局名单自动迁移到当前订阅）；更新当前订阅（下拉刷新/重新加载）成功后只清该订阅的隐藏名单、其它订阅保持隐藏；手动恢复只清当前订阅；移除订阅时清理对应名单；站点管理页说明文案写明更新订阅后会回来；+8 断言（总计 409）
 - [ ] M4 对齐 beta107 mod 行为（MPV 进度同步、长按删除、网盘封面、TMDB）
 - [ ] M5 真机回归：与 APK 逐页对照
 

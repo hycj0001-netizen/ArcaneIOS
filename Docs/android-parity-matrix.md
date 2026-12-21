@@ -10,7 +10,7 @@
 | 首页（轮播、推荐、历史观看、追剧、搜索站源） | `HomeScreenKt`（1600 KB） | `HomeView`：站点横条/最新/分类/网格/下拉刷新 + Hero 轮播 + 历史观看横条 + 追剧横条 | 🟡 轮播/历史/追剧/搜索站源快捷入口/推荐排序/豆瓣热榜/TMDB 匹配已做 |
 | 搜索（聚合、搜索历史、热搜、置顶来源、并发数、网格/列表切换） | `BrowseScreensKt`、`SearchPages`、`SearchGroup` | `SearchView` 聚合搜索 | 🟡 搜索历史/置顶来源/视图切换/热搜榜（按词频）/并发站源数可配置（2~12）已做 |
 | 详情（简介展开/收起、选集、换线、同片其它站源、TMDB 季/演员、猜你喜欢） | `DetailAndPersonKt`、`DetailEpisodesKt`、`DetailPage` | `DetailView` | ✅ 简介展开/收起 + 选集倒序/跳转/精简集名 + 其它站源搜索 + 猜你喜欢；演员/TMDB 季信息未做 |
-| 播放器（内核切换、线路、选集、字幕、音轨、倍速、画中画、投屏、锁屏、跳过片头片尾、屏幕比例、长按倍速、弹幕） | `PlayerScreenKt`（3345 KB） | `PlayerView`（AVPlayer + VLC） | 🟡 有内核切换/倍速/选集/画中画/AirPlay/字幕音轨选择/长按倍速/播放信息/自动下一集/跳过片头片尾/画面比例/锁定播放器/弹幕（粘贴 XML/JSON 或弹幕 API 模板拉取）；投屏控制/弹幕发送/播放器手势（双击快进快退、上下滑音量、左右滑切集）已做 |
+| 播放器（内核切换、线路、选集、字幕、音轨、倍速、画中画、投屏、锁屏、跳过片头片尾、屏幕比例、长按倍速、弹幕） | `PlayerScreenKt`（3345 KB） | `PlayerView`（AVPlayer + VLC） | 🟡 有内核切换/倍速/选集/画中画/AirPlay/字幕音轨选择/长按倍速/播放信息/自动下一集/跳过片头片尾/画面比例/锁定播放器/弹幕（粘贴 XML/JSON 或弹幕 API 模板拉取）；投屏控制/弹幕发送/播放器手势（双击快进快退、上下滑音量、左右滑切集）已做；选集条左侧重播按钮（从头自动播放，AVPlayer/VLC 双内核，画中画不显示）已做 |
 | 直播（直播订阅、分组、节目单、咪咕、刷新、搜索直播源） | `LiveScreensKt`、`LiveView` | `LiveView` M3U/TXT 播放 + `EpgSheet` 节目单 + `LiveManagementView` 直播订阅管理 | ✅ 节目单、自定义直播订阅、批量导入、频道搜索、分组筛选与解锁、EPG；咪咕直播未做 |
 | 我的（观看活动、最近观看、追剧、日历、类型分布、刷剧 TOP3、观看时长统计） | `ProfileScreenKt`、`WatchLibraryScreensKt` | `MineView` + `WatchStatsView` | 🟡 观看活动统计已做（总数/今日/7天/本月/电影剧集/TOP3/类型分布）+ 观看历史管理（清空未收藏/清空全部/上限生效）+ 追剧日历（按检查日期分组、最近/最早排序、只看有更新）；观看时长统计已接入（播放中按秒累计、TOP5、总时长） |
 | 设置/资料库（订阅、站源管理、播放设置、显示、缓存、备份恢复、TMDB、弹幕 API、Python 源、网页主页、主题、日志） | `LibraryScreensKt`（235 条文案） | `MineView` + `ModSettingsView` + `BackupView` | ✅ 订阅/站点/内核/主题/备份恢复(JSON)/缓存管理/运行日志/网页主页（WebHomeView，WKWebView + 地址规范化）/TMDB/线路徽章包（BadgePackSettingsView） |
@@ -42,7 +42,7 @@
 | `ThemeUtil` / `AnimStyle` / `NavFade` / `ExitSmooth` | 主题、动画样式、导航淡入淡出、平滑退出 | ✅ 4 套主题 + 播放进出场动画样式 + 导航淡入淡出强度（作用于根视图）+ 平滑退出开关 |
 | `BadgeSeed` / `BadgeEdit` / `BadgeLabel` / `BadgeMod` | 徽章系统（种子、编辑、标签） | ✅ 7 个内置徽章规则 + 自定义添加/删除/恢复默认 + 影片卡片叠加 |
 | `AppCustom` | 自定义应用名/图标 | ✅ 自定义应用显示名（图标名系统限制） |
-| `SiteDelete` | 长按删除站点（`arcane_site_delete`） | ✅ 站点管理页删除按钮/左滑删除、持久化、恢复全部 |
+| `SiteDelete` | 长按删除站点（`arcane_site_delete`） | ✅ 站点管理页删除按钮/左滑删除；删除名单按订阅隔离持久化（`SubscriptionHiddenSites`）；恢复全部只清当前订阅；更新该订阅成功后删掉的站点回来（未更新的订阅保持隐藏，beta135）；旧版全局名单自动迁移；确认文案写明更新后会回来 |
 | `LiveBatch` | 直播批量管理 | ✅ 批量导入（名称,地址/纯地址、去重、合并） |
 | `PythonBatch` / `PyDirImport` / `PyImportActivity` | Python 源批量/目录导入 | ✅ 批量 .py 文件导入、源名去前缀、去重与内容校验（运行需 Python 运行时） |
 | `BrowseActivity` / `Changelog` / `KeyControl` / `ModPrefs` / `AppCustom` | 浏览页、更新日志、按键控制、mod 偏好、自定义应用名 | ✅ Changelog + AppCustom + ModPrefs 设置页 + KeyControl 跳转/音量步长逻辑 |

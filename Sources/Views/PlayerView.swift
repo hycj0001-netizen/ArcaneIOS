@@ -755,6 +755,22 @@ struct PlayerView: View {
         vlcController.setRate(r)
     }
 
+    /// 从头重播当前集并自动播放（对应全屏选集条左侧的重播按钮；画中画小窗里没有这个按钮）。
+    private func replayCurrent() {
+        if useVLC {
+            vlcController.seek(to: 0)
+            vlcController.play()
+        } else {
+            controller.player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
+            controller.player.play()
+            controller.setRate(activeRate)
+        }
+        // 清掉这一集的续播进度记录，避免之后退出重进又回到旧位置。
+        let raw = episode.url.trimmingCharacters(in: .whitespacesAndNewlines)
+        UserDefaults.standard.set(0, forKey: "arcane.progress." + raw)
+        swipeHint = "从头播放"
+    }
+
     /// 相对跳转（双击前进/后退）：统一 AVPlayer 与 VLC。
     private func seekBy(_ delta: Double) {
         if useVLC {
@@ -929,6 +945,21 @@ struct PlayerView: View {
             Spacer()
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
+                    // 重播按钮（beta133）：在选集左边，样式与选集胶囊一致，小窗/画中画里不显示。
+                    Button {
+                        replayCurrent()
+                    } label: {
+                        Text("重播")
+                            .font(.caption)
+                            .lineLimit(1)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Color.black.opacity(0.55))
+                            .foregroundStyle(.white)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("从头重播当前集")
                     ForEach(Array(controller.episodes.enumerated()), id: \.offset) { idx, ep in
                         Button {
                             playEpisode(ep, index: idx)

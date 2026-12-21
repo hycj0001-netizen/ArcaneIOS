@@ -44,8 +44,12 @@ final class AppState: ObservableObject {
     @Published var epgError: String?
 
     @Published var disabledSiteKeys: Set<String> = []
-    /// 用户主动删除的站点 key（对应 `SiteDelete`）。
-    @Published var deletedSiteKeys: Set<String> = []
+    /// 按订阅隔离的站点删除名单（对应 `SiteDelete` + beta135 更新订阅恢复已删站点）。
+    @Published var deletedSitesBySubscription: SubscriptionHiddenSites = SubscriptionHiddenSites()
+    /// 当前订阅生效的已删除站点 key（站点管理页用）。
+    var deletedSiteKeys: Set<String> {
+        deletedSitesBySubscription.hiddenKeys(for: activeSubscriptionID?.uuidString ?? "")
+    }
     @Published var favorites: [CmsVideo] = []
     /// 追剧列表（对应「最近追剧 / 追剧模块」）。
     @Published var trackedShows: [TrackedShow] = []
@@ -95,10 +99,11 @@ final class AppState: ObservableObject {
         (config?.sites ?? []).filter { !$0.hide && !deletedSiteKeys.contains($0.key) }
     }
 
-    /// 站点删除（对应 SiteDelete）：删除后从导航中隐藏并记录，可恢复。
+    /// 站点删除（对应 SiteDelete）：删除后从当前订阅导航中隐藏并记录，可恢复。
     func deleteSite(_ site: TVBoxSite) {
-        deletedSiteKeys.insert(site.key)
-        SiteDeleteStore.save(deletedSiteKeys)
+        guard let subID = activeSubscriptionID?.uuidString else { return }
+        deletedSitesBySubscription.delete(site.key, for: subID)
+        SiteDeleteStore.saveBySubscription(deletedSitesBySubscription)
         SiteDeleteStore.record(key: site.key)
         log("INFO", "已删除站点「\(site.name)」")
         if activeSiteKey == site.key {
@@ -110,9 +115,11 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// 恢复当前订阅的全部已删除站点（不影响其它订阅的名单）。
     func restoreDeletedSites() {
-        deletedSiteKeys = []
-        SiteDeleteStore.save(deletedSiteKeys)
+        guard let subID = activeSubscriptionID?.uuidString else { return }
+        deletedSitesBySubscription.restoreAll(for: subID)
+        SiteDeleteStore.saveBySubscription(deletedSitesBySubscription)
     }
 
     var activeSite: TVBoxSite? {
@@ -144,7 +151,13 @@ final class AppState: ObservableObject {
            let saved = try? JSONDecoder().decode([String].self, from: data) {
             disabledSiteKeys = Set(saved)
         }
-        deletedSiteKeys = SiteDeleteStore.load()
+        if let saved = SiteDeleteStore.loadBySubscription() {
+            deletedSitesBySubscription = saved
+        } else {
+            // 旧版全局删除名单一次性迁移到当前订阅
+            deletedSitesBySubscription = SubscriptionHiddenSites.migrated(legacyKeys: SiteDeleteStore.load(), to: activeSubscriptionID?.uuidString)
+            SiteDeleteStore.saveBySubscription(deletedSitesBySubscription)
+        }
         if let data = UserDefaults.standard.data(forKey: favoritesKey),
            let saved = try? JSONDecoder().decode([CmsVideo].self, from: data) {
             favorites = saved
@@ -386,6 +399,8 @@ final class AppState: ObservableObject {
     func removeSubscriptions(at offsets: IndexSet) {
         let removed = offsets.map { subscriptions[$0].id }
         subscriptions.remove(atOffsets: offsets)
+        for id in removed { deletedSitesBySubscription.removeSubscription(id.uuidString) }
+        SiteDeleteStore.saveBySubscription(deletedSitesBySubscription)
         if let active = activeSubscriptionID, removed.contains(active) {
             activeSubscriptionID = subscriptions.first?.id
             config = nil
@@ -414,9 +429,10 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// 更新当前订阅（下拉刷新 / 重新加载）：成功后清掉该订阅的删除名单，删掉的站点回来；未更新的订阅保持隐藏。
     func refreshConfig() {
         guard let sub = activeSubscription else { return }
-        Task { await loadConfig(sub) }
+        Task { await loadConfig(sub, restoreDeletedOnSuccess: true) }
     }
 
     /// 下拉刷新：重新加载当前站点（分类 + 第一页）。
@@ -445,13 +461,18 @@ final class AppState: ObservableObject {
 
     // MARK: - 配置加载
 
-    func loadConfig(_ sub: Subscription) async {
+    func loadConfig(_ sub: Subscription, restoreDeletedOnSuccess: Bool = false) async {
         configState = .loading
         do {
             let cfg = try await SubscriptionLoader.load(urlString: sub.url)
             guard activeSubscriptionID == sub.id else { return }
             config = cfg
             configState = .loaded
+            if restoreDeletedOnSuccess {
+                // 更新订阅成功：删掉的站点随更新回来（只清这个订阅的隐藏名单）
+                deletedSitesBySubscription.restoreOnUpdate(subscriptionID: sub.id.uuidString)
+                SiteDeleteStore.saveBySubscription(deletedSitesBySubscription)
+            }
             log("INFO", "已加载订阅「\(sub.name)」：站点 \(cfg.sites.count) 个（采集 \(cfg.cmsCount) / 爬虫 \(cfg.spiderCount)），直播源 \(cfg.lives.count) 个")
             resetLive()
             if let current = activeSiteKey, cfg.sites.contains(where: { $0.key == current && !$0.hide }) {

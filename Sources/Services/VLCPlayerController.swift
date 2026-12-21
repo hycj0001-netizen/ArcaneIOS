@@ -47,6 +47,12 @@ final class VLCPlayerController: NSObject, ObservableObject {
         isPlaying = player.isPlaying
     }
 
+    /// 从头重播用：恢复播放（已暂停时继续播放）。
+    func play() {
+        player.play()
+        isPlaying = true
+    }
+
     func setRate(_ r: Double) {
         rate = r
         player.rate = Float(r)
@@ -71,6 +77,7 @@ final class VLCPlayerController: NSObject, ObservableObject {
     }
 
     func togglePlay() {}
+    func play() {}
     func setRate(_ r: Double) {}
     func seek(to seconds: Double) {}
     func stop() {}

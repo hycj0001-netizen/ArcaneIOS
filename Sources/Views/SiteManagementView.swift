@@ -53,11 +53,11 @@ struct SiteManagementView: View {
                     Button("恢复全部已删除站点（\(appState.deletedSiteKeys.count)）") { showRestoreConfirm = true }
                 }
             } footer: {
-                Text("开启后站点行出现删除按钮，也可左滑删除；删除只影响本机显示，不修改订阅源数据。")
+                Text("开启后站点行出现删除按钮，也可左滑删除；删除只影响本机显示，不修改订阅源数据；更新该订阅后会回来，未更新的订阅保持隐藏。")
             }
         }
         .navigationTitle("站点管理")
-        .confirmationDialog("恢复全部已删除站点？", isPresented: $showRestoreConfirm, titleVisibility: .visible) {
+        .confirmationDialog("恢复当前订阅的全部已删除站点？", isPresented: $showRestoreConfirm, titleVisibility: .visible) {
             Button("恢复") { appState.restoreDeletedSites() }
             Button("取消", role: .cancel) {}
         }
