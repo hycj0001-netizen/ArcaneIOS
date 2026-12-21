@@ -24,6 +24,28 @@ struct TVBoxSite: Identifiable, Hashable {
     /// csp_ 内置/远程爬虫源，需要 JS/PY 运行时（M3 接入）。
     var isSpider: Bool { api.hasPrefix("csp_") || type >= 3 }
 
+    /// 去掉 api 上的查询串/锚点（与 Android `Site.isTvBoxJs` / `isFongmiPython` 的同一规则）。
+    var apiBaseWithoutQuery: String {
+        var s = api
+        if let idx = s.firstIndex(where: { $0 == "?" || $0 == "#" }) { s = String(s[..<idx]) }
+        return s
+    }
+
+    /// TVBox JS 爬虫源：type=3 且 api 以 .js 结尾（真正的脚本地址，由内置 Node 引擎执行）。
+    var isJSSource: Bool {
+        type == 3 && apiBaseWithoutQuery.lowercased().hasSuffix(".js")
+    }
+
+    /// FongMi Python 源：type=3 且 api 以 .py 结尾（需要 CPython，iOS 版目前没有）。
+    var isPythonSource: Bool {
+        type == 3 && apiBaseWithoutQuery.lowercased().hasSuffix(".py")
+    }
+
+    /// csp_ 开头的 JAR/DEX 爬虫类名（需要 Android JVM 加载 jar，iOS 版无法执行这类源）。
+    var isJarSpider: Bool {
+        isSpider && api.lowercased().hasPrefix("csp_") && !isJSSource && !isPythonSource
+    }
+
     /// 可直接通过 HTTP 采集接口（xml / json CMS）访问的站点。
     var isCms: Bool {
         if isSpider { return false }

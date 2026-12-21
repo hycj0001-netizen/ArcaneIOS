@@ -34,6 +34,8 @@ class Handler(BaseHTTPRequestHandler):
             "key": cfg.get("key"),
             "api": cfg.get("api"),
             "args": cfg.get("args"),
+            "extend": cfg.get("extend"),
+            "identity": cfg.get("identity"),
         }})
 
     def _json(self, status, obj):

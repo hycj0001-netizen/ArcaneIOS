@@ -150,7 +150,7 @@ struct MineView: View {
                             .font(.footnote)
                             .foregroundStyle(.orange)
                     }
-                    Text("NodeMobile (Node 18.20.4) 已内置；csp_ 爬虫源需要把引擎包（含 index.js / index.config.js）放入 Application Support/nodejs-project/engine/ 后启动。")
+                    Text("NodeMobile (Node 18.20.4) 与内置 JS 引擎引导包（engine/index.js、index.config.js）已随 App 打包，订阅里有 JS 源时会自动启动。支持 api 以 .js 结尾的 TVBox JS 源；csp_ 开头的 Android JAR 源与 api 以 .py 结尾的 FongMi Python 源需要额外运行环境，当前 iOS 版不支持。")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }

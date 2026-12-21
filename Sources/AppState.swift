@@ -230,9 +230,23 @@ final class AppState: ObservableObject {
         UserDefaults.standard.set(engine.rawValue, forKey: engineKey)
     }
 
-    /// 尝试启动 JS 运行时（NodeMobile + 引擎包）。引擎包未安装时返回明确状态。
+    /// 启动 JS 运行时（NodeMobile + 内置 js-bootstrap 引擎引导包）。
+    /// 整个进程生命周期内只启动一次；引擎引导包已随 App 打包，无需用户手动放文件。
     func startJSRuntime() {
         NodeHost.shared.startIfNeeded()
+    }
+
+    /// 等待 JS 宿主上报端口（最多给定秒数），每 0.25 秒检查一次；运行时已失败则立即返回。
+    @MainActor
+    private func waitJSRuntimeReady(timeoutSeconds: Double) async -> Bool {
+        let deadline = Date().addingTimeInterval(timeoutSeconds)
+        while Date() < deadline {
+            if jsSpiderReady { return true }
+            if case .failed = jsRuntimeState { return false }
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            if Task.isCancelled { return false }
+        }
+        return jsSpiderReady
     }
 
     /// 解析爬虫源的播放地址（playerContent），返回可直接播放的 url。
@@ -468,6 +482,10 @@ final class AppState: ObservableObject {
             guard activeSubscriptionID == sub.id else { return }
             config = cfg
             configState = .loaded
+            // 订阅里有 TVBox JS 源（api 以 .js 结尾）时自动启动内置 Node 引擎，无需手动点启动。
+            if cfg.sites.contains(where: { !$0.hide && $0.isJSSource && !deletedSiteKeys.contains($0.key) }) {
+                startJSRuntime()
+            }
             if restoreDeletedOnSuccess {
                 // 更新订阅成功：删掉的站点随更新回来（只清这个订阅的隐藏名单）
                 deletedSitesBySubscription.restoreOnUpdate(subscriptionID: sub.id.uuidString)
@@ -500,9 +518,25 @@ final class AppState: ObservableObject {
         activeSiteKey = site.key
         resetContent()
         if site.isSpider {
-            guard jsSpiderReady else {
-                contentState = .failed("「\(site.name)」是 csp_ 爬虫源（\(site.api.isEmpty ? "无 HTTP 采集接口" : site.api)）。JS 运行时尚未就绪：请先在「我的 → JS 爬虫运行时」安装引擎包并启动。当前可直接使用 HTTP JSON/XML 采集源。")
+            // 只有 api 以 .js 结尾的才是内置 Node 引擎（tvbox_js）能执行的 TVBox JS 源；
+            // csp_xxx 是 Android JAR/DEX 爬虫类名，.py 是 FongMi Python 源，iOS 版都没有对应的运行环境。
+            guard site.isJSSource else {
+                if site.isPythonSource {
+                    contentState = .failed("「\(site.name)」是 FongMi Python 源（api 以 .py 结尾）。iOS 版目前没有内置 Python 运行时，这类源在 iOS 上运行不了；请改用 HTTP JSON/XML 采集源，或 api 以 .js 结尾的 TVBox JS 源。")
+                } else if site.isJarSpider {
+                    contentState = .failed("「\(site.name)」是 Android JAR 爬虫源（\(site.api.isEmpty ? site.key : site.api)）。这类源需要 Android 的 Java 运行环境（dex/jar），iOS 版无法执行；请在订阅里改用 HTTP JSON/XML 采集源，或 api 以 .js 结尾的 TVBox JS 源。")
+                } else {
+                    contentState = .failed("「\(site.name)」是爬虫源（\(site.api.isEmpty ? site.key : site.api)），当前 iOS 版支持 HTTP JSON/XML 采集源与 api 以 .js 结尾的 TVBox JS 源。")
+                }
                 return
+            }
+            if !jsSpiderReady {
+                startJSRuntime()
+                contentState = .loading
+                if !(await waitJSRuntimeReady(timeoutSeconds: 15)) {
+                    contentState = .failed("「\(site.name)」是 TVBox JS 源，但 JS 运行时尚未就绪（正在启动或启动失败）。请稍后重试，或到「我的 → JS 爬虫运行时」查看状态。")
+                    return
+                }
             }
             contentState = .loading
             do {

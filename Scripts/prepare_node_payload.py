@@ -56,6 +56,21 @@ def main() -> int:
                 f.write(data)
             lib_count += 1
 
+    # 2.5 内置 JS 引擎引导包（APK assets/js-bootstrap → nodejs-project/engine/）。
+    # mac-host.js 启动时要求 engine/index.js + index.config.js；这份引导包只发布 host 就绪，
+    # 真正的 TVBox JS 爬虫仍由 mac-host 拉起的 tvbox_js/host.js 在 worker 里运行。
+    engine_count = 0
+    for name in z.namelist():
+        if name.startswith("assets/js-bootstrap/") and not name.endswith("/"):
+            rel = name[len("assets/js-bootstrap/"):]
+            if "/" in rel or not rel.endswith(".js"):
+                continue
+            target = os.path.join(out, "engine", rel)
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, "wb") as f:
+                f.write(z.read(name))
+            engine_count += 1
+
     # 3. 许可证 / 来源 / 入口
     for name in [
         "assets/node/LICENSE.mobile.txt",
@@ -94,7 +109,7 @@ def main() -> int:
             total += os.path.getsize(os.path.join(root, fn))
 
     print(f"输出目录: {out}")
-    print(f"脚本 {len(payload)} 个，tvbox_js/lib {lib_count} 个，合计 {total/1024:.0f} KB")
+    print(f"脚本 {len(payload)} 个，tvbox_js/lib {lib_count} 个，engine 引导 {engine_count} 个，合计 {total/1024:.0f} KB")
     print(f"PROVENANCE sha256 校验: {checked - len(bad)}/{checked} 通过")
     if bad:
         print("校验失败:", ", ".join(bad))

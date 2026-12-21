@@ -27,26 +27,61 @@ guard let u = URL(string: base) else {
 let bridge = JSBridge()
 bridge.attach(port: u.port ?? 8766, token: token)
 
+// 与真实 tvbox_js/host.js + worker.js 的契约一致：method 用短名（init/home/category/detail/search/play），
+// init 的初始化参数走顶层 extend，args 按 Android NodeHost.javaScriptPacket 的格式组织。
+func jsonObject(_ s: String) -> [String: Any] {
+    (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: Any] ?? [:]
+}
+
 do {
-    let initRes = try await bridge.initSource(key: "csp_demo", api: "csp_Demo", ext: "")
-    check(initRes.contains("init") && initRes.contains("csp_demo"), "init 调用（method 与 key）")
-    let home = try await bridge.homeVideo(key: "csp_demo", api: "csp_Demo", filter: true)
-    check(home.contains("homeVideo") && home.contains("csp_demo"), "homeVideo 调用（带 key 与 method）")
-    let cat = try await bridge.categoryContent(key: "csp_demo", api: "csp_Demo", tid: "1", page: 2)
-    check(cat.contains("categoryContent") && cat.contains("1") && cat.contains("2"), "categoryContent 调用（tid 与 page）")
-    let search = try await bridge.searchContent(key: "csp_demo", api: "csp_Demo", keyword: "测试", quick: false)
-    check(search.contains("searchContent") && search.contains("测试"), "searchContent 调用（关键词）")
-    let detail = try await bridge.detailContent(key: "csp_demo", api: "csp_Demo", ids: ["123"])
-    check(detail.contains("detailContent") && detail.contains("123"), "detailContent 调用（ids）")
-    let play = try await bridge.playerContent(key: "csp_demo", api: "csp_Demo", flag: "m3u8", id: "ep1")
-    check(play.contains("playerContent") && play.contains("m3u8") && play.contains("ep1"), "playerContent 调用（flag 与 id）")
+    let api = "https://src.example/drpy.js"
+    let initRes = try await bridge.initSource(key: "demo", api: api, ext: "{\"k\":1}")
+    let initObj = jsonObject(initRes)
+    check(initObj["method"] as? String == "init" && initObj["key"] as? String == "demo"
+          && initObj["api"] as? String == api && initObj["extend"] as? String == "{\"k\":1}"
+          && (initObj["args"] as? [Any])?.isEmpty == true
+          && initObj["identity"] as? String == "demo|" + api,
+          "init 调用（短名 method、extend 顶层字段、identity）")
+
+    let home = try await bridge.homeVideo(key: "demo", api: api, filter: true)
+    let homeObj = jsonObject(home)
+    check(homeObj["method"] as? String == "home" && (homeObj["args"] as? [Any])?.first as? Bool == true,
+          "home 调用（短名 method、args=[filter]）")
+
+    let cat = try await bridge.categoryContent(key: "demo", api: api, tid: "1", page: 2, filter: false, extend: ["area": "大陆"])
+    let catObj = jsonObject(cat)
+    let catArgs = catObj["args"] as? [Any] ?? []
+    check(catObj["method"] as? String == "category" && catArgs.count == 4
+          && catArgs[0] as? String == "1" && catArgs[1] as? String == "2"
+          && catArgs[2] as? Bool == false && (catArgs[3] as? [String: String])?["area"] == "大陆",
+          "category 调用（短名 method、args=[tid, page, filter, extend]）")
+
+    let search = try await bridge.searchContent(key: "demo", api: api, keyword: "测试", quick: false)
+    let searchObj = jsonObject(search)
+    let searchArgs = searchObj["args"] as? [Any] ?? []
+    check(searchObj["method"] as? String == "search" && searchArgs.count == 3
+          && searchArgs[0] as? String == "测试" && searchArgs[1] as? Bool == false && searchArgs[2] as? String == "1",
+          "search 调用（短名 method、args=[keyword, quick, page]）")
+
+    let detail = try await bridge.detailContent(key: "demo", api: api, ids: ["123"])
+    let detailObj = jsonObject(detail)
+    check(detailObj["method"] as? String == "detail" && ((detailObj["args"] as? [Any])?.first as? [String]) == ["123"],
+          "detail 调用（短名 method、ids 数组）")
+
+    let play = try await bridge.playerContent(key: "demo", api: api, flag: "m3u8", id: "ep1")
+    let playObj = jsonObject(play)
+    let playArgs = playObj["args"] as? [Any] ?? []
+    check(playObj["method"] as? String == "play" && playArgs.count == 4
+          && playArgs[0] as? String == "m3u8" && playArgs[1] as? String == "ep1"
+          && (playArgs[2] as? [Any])?.isEmpty == true && (playArgs[3] as? [Any])?.isEmpty == true,
+          "play 调用（短名 method、args=[flag, id, [], vipFlags]）")
 } catch {
     failures += 1
     print("FAIL  正常调用抛错: \(error)")
 }
 
 do {
-    _ = try await bridge.homeVideo(key: "bad", api: "csp_Demo", filter: false)
+    _ = try await bridge.homeVideo(key: "bad", api: "https://src.example/drpy.js", filter: false)
     check(false, "爬虫返回 error 时抛错")
 } catch let e as JSBridge.BridgeError {
     if case .rpc(let message) = e {

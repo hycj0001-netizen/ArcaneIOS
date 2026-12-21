@@ -56,18 +56,35 @@ final class NodeHost: ObservableObject {
     }
 
     /// 选取可写根目录：优先 Application Support/nodejs-project，若不存在则从 bundle 复制一份。
+    /// 同时补齐内置 JS 引擎引导包（engine/index.js + index.config.js）：旧版本安装留下的
+    /// Application Support 目录里没有 engine，升级后也要能自动补上，无需用户手动放文件。
     private func prepareProjectDirectory() throws -> URL {
         let fm = FileManager.default
         let support = try fm.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
         let dest = support.appendingPathComponent("nodejs-project", isDirectory: true)
+        let bundled = Bundle.main.url(forResource: "nodejs-project", withExtension: nil)
         if !fm.fileExists(atPath: dest.appendingPathComponent("main.js").path) {
-            guard let src = Bundle.main.url(forResource: "nodejs-project", withExtension: nil) else {
+            guard let src = bundled else {
                 throw NSError(domain: "ArcaneIOS.NodeHost", code: 1, userInfo: [NSLocalizedDescriptionKey: "bundle 内缺少 nodejs-project 资源"])
             }
             if fm.fileExists(atPath: dest.path) {
                 try fm.removeItem(at: dest)
             }
             try fm.copyItem(at: src, to: dest)
+        }
+        let engineDir = dest.appendingPathComponent("engine", isDirectory: true)
+        let engineEntry = engineDir.appendingPathComponent("index.js")
+        if !fm.fileExists(atPath: engineEntry.path),
+           let bundledEngine = bundled?.appendingPathComponent("engine", isDirectory: true),
+           fm.fileExists(atPath: bundledEngine.appendingPathComponent("index.js").path) {
+            try? fm.createDirectory(at: engineDir, withIntermediateDirectories: true)
+            for name in ["index.js", "index.config.js"] {
+                let src = bundledEngine.appendingPathComponent(name)
+                let dst = engineDir.appendingPathComponent(name)
+                guard fm.fileExists(atPath: src.path) else { continue }
+                try? fm.removeItem(at: dst)
+                try? fm.copyItem(at: src, to: dst)
+            }
         }
         return dest
     }

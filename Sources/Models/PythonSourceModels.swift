@@ -42,4 +42,73 @@ enum PythonSourceTools {
         let lower = content.lowercased()
         return lower.contains("def ") || lower.contains("class ") || lower.contains("import ")
     }
+
+    /// 解码 .py 文件字节：先按 UTF-8，失败再尝试 GB18030（中文 Python 源常见），最后 ISO-8859-1。
+    /// 返回 nil 表示无法作为文本读取（空文件返回空串）。
+    static func decodeText(_ data: Data) -> String? {
+        if data.isEmpty { return "" }
+        if let s = String(data: data, encoding: .utf8) { return s }
+        #if os(iOS) || os(macOS) || os(tvOS) || os(watchOS)
+        let gb18030 = CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue))
+        if let s = String(data: data, encoding: String.Encoding(rawValue: gb18030)) { return s }
+        if let s = String(data: data, encoding: .isoLatin1) { return s }
+        #endif
+        return nil
+    }
+}
+
+/// Python 源本地存储（批量导入后落盘到 Application Support/ArcanePythonSources/，重启后仍在）。
+enum PythonSourceStore {
+    static let directoryName = "ArcanePythonSources"
+
+    static func directoryURL() -> URL? {
+        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        return support.appendingPathComponent(directoryName, isDirectory: true)
+    }
+
+    /// 读取已保存的全部 .py 源（按文件名排序）。
+    static func load() -> [PythonSourceItem] {
+        guard let dir = directoryURL() else { return [] }
+        let fm = FileManager.default
+        let files = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        return files
+            .filter { PythonSourceTools.isPythonFile($0.lastPathComponent) }
+            .compactMap { url -> PythonSourceItem? in
+                guard let data = try? Data(contentsOf: url), let text = PythonSourceTools.decodeText(data) else { return nil }
+                return PythonSourceItem(name: PythonSourceTools.sourceName(from: url.lastPathComponent), fileName: url.lastPathComponent, content: text)
+            }
+            .sorted { $0.fileName.localizedCaseInsensitiveCompare($1.fileName) == .orderedAscending }
+    }
+
+    /// 写入一组源文件（同名覆盖），返回成功写入的数量。
+    @discardableResult
+    static func save(_ items: [(fileName: String, content: String)]) -> Int {
+        guard let dir = directoryURL() else { return 0 }
+        let fm = FileManager.default
+        do {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        } catch {
+            return 0
+        }
+        var saved = 0
+        for item in items {
+            let safeName = (item.fileName as NSString).lastPathComponent
+            guard PythonSourceTools.isPythonFile(safeName), !safeName.isEmpty, let data = item.content.data(using: .utf8) else { continue }
+            let url = dir.appendingPathComponent(safeName)
+            if (try? data.write(to: url, options: .atomic)) != nil { saved += 1 }
+        }
+        return saved
+    }
+
+    static func delete(fileName: String) {
+        guard let dir = directoryURL() else { return }
+        let safeName = (fileName as NSString).lastPathComponent
+        guard PythonSourceTools.isPythonFile(safeName) else { return }
+        try? FileManager.default.removeItem(at: dir.appendingPathComponent(safeName))
+    }
+
+    static func removeAll() {
+        guard let dir = directoryURL() else { return }
+        try? FileManager.default.removeItem(at: dir)
+    }
 }

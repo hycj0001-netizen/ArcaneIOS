@@ -905,5 +905,23 @@ check(SiteDeleteGuard.confirmTitle(siteName: "测试站") == "删除站点「测
       && SiteDeleteGuard.confirmMessage().contains("更新该订阅后会回来"),
       "删除确认窗文案写明更新订阅后会回来")
 
+// 62. 站点运行类型识别（JS / Python / JAR）与 Python 源导入（对应 Android Site.isTvBoxJs / isFongmiPython / isFongmiSpider）
+do {
+    let cfg = try TVBoxConfigParser.parse(text: """
+    {"sites":[{"key":"js1","name":"JS源","type":3,"api":"https://example.com/drpy.js"},{"key":"js2","name":"JS带参数","type":3,"api":"https://example.com/drpy.js?v=1#x"},{"key":"py1","name":"Py源","type":3,"api":"https://example.com/a.py"},{"key":"jar1","name":"Jar源","type":3,"api":"csp_DoubanSearch"},{"key":"cms1","name":"采集","type":0,"api":"https://example.com/api.php/provide/vod"}]}
+    """)
+    let js = cfg.sites[0], jsQ = cfg.sites[1], py = cfg.sites[2], jar = cfg.sites[3], cms = cfg.sites[4]
+    check(js.isJSSource && js.isSpider && !js.isJarSpider && !js.isPythonSource, "api 以 .js 结尾识别为 TVBox JS 源")
+    check(jsQ.isJSSource && !jsQ.isJarSpider, "带查询串/锚点的 .js 地址仍识别为 JS 源")
+    check(py.isPythonSource && !py.isJSSource && !py.isJarSpider && py.isSpider, ".py 结尾识别为 FongMi Python 源")
+    check(jar.isJarSpider && !jar.isJSSource && !jar.isPythonSource && jar.isSpider, "csp_ 类名识别为 Android JAR 爬虫源")
+    check(cms.isCms && !cms.isSpider, "HTTP 采集源不受影响")
+} catch {
+    check(false, "站点类型解析失败：\(error)")
+}
+check(PythonSourceTools.decodeText("print('你好')".data(using: .utf8)!) == "print('你好')", "Python 源 UTF-8 文本解码")
+let pyFiltered = PythonSourceTools.filter([("csp_Demo.py", "def main(): pass"), ("notes.txt", "x"), ("py_Demo.py", "class A: pass"), ("csp_Other.py", "import os")])
+check(pyFiltered.count == 2 && pyFiltered[0].name == "Demo" && pyFiltered[1].name == "Other", "Python 源批量过滤只留 .py 且按源名去重")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

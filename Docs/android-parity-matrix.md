@@ -15,8 +15,8 @@
 | 我的（观看活动、最近观看、追剧、日历、类型分布、刷剧 TOP3、观看时长统计） | `ProfileScreenKt`、`WatchLibraryScreensKt` | `MineView` + `WatchStatsView` | 🟡 观看活动统计已做（总数/今日/7天/本月/电影剧集/TOP3/类型分布）+ 观看历史管理（清空未收藏/清空全部/上限生效）+ 追剧日历（按检查日期分组、最近/最早排序、只看有更新）；观看时长统计已接入（播放中按秒累计、TOP5、总时长） |
 | 设置/资料库（订阅、站源管理、播放设置、显示、缓存、备份恢复、TMDB、弹幕 API、Python 源、网页主页、主题、日志） | `LibraryScreensKt`（235 条文案） | `MineView` + `ModSettingsView` + `BackupView` | ✅ 订阅/站点/内核/主题/备份恢复(JSON)/缓存管理/运行日志/网页主页（WebHomeView，WKWebView + 地址规范化）/TMDB/线路徽章包（BadgePackSettingsView） |
 | 数据模型 | `ArcaneModel`、`WatchEntry`、`PlayerSession` | `AppState`、`WatchHistoryItem` | 🟡 |
-| 爬虫/播放桥 | `spider`(182)、`node`(193)、`playback`(372) | `NodeHost`/`JSBridge`/`JSMessageServer` + `JSSpiderClient`/`JSSpiderParser` | 🟡 csp_ 站点已路由到 /rpc（分类/列表/搜索/详情/playerContent）；JS 运行时未就绪时给出明确提示；待真机引擎包验证 |
-| 局域网/WebDAV/更新 | `lan`(21)、`WebDavStatusSection`、`update` | `WebDavView` + `PythonSourceView` | 🟡 WebDAV 连接配置/PROPFIND 状态检测 + Python 源批量导入（.py 过滤/去重/校验）；WebDAV 浏览播放与 py 运行待后续 |
+| 爬虫/播放桥 | `spider`(182)、`node`(193)、`playback`(372) | `NodeHost`/`JSBridge`/`JSMessageServer` + `JSSpiderClient`/`JSSpiderParser` | 🟡 ① TVBox JS 源（type=3 且 api 以 `.js` 结尾）已可用：内置 APK `assets/js-bootstrap` 引擎引导（旧安装目录自动补齐）、自动启动 Node、`/rpc` 短名契约（init 带顶层 extend / home / category / detail / search / play）与 Android `NodeHost.javaScriptPacket` 对齐，本地真实 `tvbox_js/host.js` 冒烟通过；② `.py` 结尾的 FongMi Python 源与 `csp_` 类名的 Android JAR/DEX 爬虫在 iOS 上没有对应运行环境（无 CPython、无 JVM），会提示真实原因；③ Python 源导入已修复并可落盘持久化；CPython 运行时、JAR 执行、本地 file: JS 源目录仍待做 |
+| 局域网/WebDAV/更新 | `lan`(21)、`WebDavStatusSection`、`update` | `WebDavView` + `PythonSourceView` | 🟡 WebDAV 连接配置/PROPFIND 状态检测 + Python 源批量导入（.py 过滤/去重/校验、UTF-8/GB18030 解码、导入落盘 Application Support/ArcanePythonSources 并重启恢复、删除/清空同步）；WebDAV 浏览播放与 py 运行待后续 |
 
 ## 二、mod 层（`com.arcane.android.modfix`，49 个顶层类）
 
