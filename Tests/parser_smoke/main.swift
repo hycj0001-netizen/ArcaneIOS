@@ -896,5 +896,14 @@ let migratedNone = SubscriptionHiddenSites.migrated(legacyKeys: ["x"], to: nil)
 check(migratedNone.bySubscription.isEmpty, "无当前订阅时旧名单不归到任何订阅")
 check(SiteDeleteStore.bySubscriptionKey == "arcane.siteDeletedBySub.v1" && SubscriptionHiddenSites.empty.bySubscription.isEmpty, "按订阅名单存储键固定、空名单为空")
 
+// 61. 首页长按删除确认守卫与文案（beta104 / beta134）
+check(SiteDeleteGuard.canRequestDelete(deleteEnabled: true, hasActiveSubscription: true)
+      && !SiteDeleteGuard.canRequestDelete(deleteEnabled: false, hasActiveSubscription: true)
+      && !SiteDeleteGuard.canRequestDelete(deleteEnabled: true, hasActiveSubscription: false),
+      "首页长按删除仅在开关开启且有当前订阅时弹确认窗")
+check(SiteDeleteGuard.confirmTitle(siteName: "测试站") == "删除站点「测试站」？"
+      && SiteDeleteGuard.confirmMessage().contains("更新该订阅后会回来"),
+      "删除确认窗文案写明更新订阅后会回来")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

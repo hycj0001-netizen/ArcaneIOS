@@ -32,6 +32,7 @@ APK 无法机械转成 IPA，因此这里逐模块用 iOS 原生实现等价功�
 - [x] 线路徽章包（对应 APK `assets/badge-builtin` / `BadgeSeed` / `MediaBadgeStore`）：从 APK 还原 5 套离线包 Gold（默认第一）、Obsidian（第二）、Glow Bar、Elite、VoidXO Tinted，共 655 条规则 + 655 个本地图标；`BadgePackMatcher` 正则匹配、显式分辨率防误标（720P 不被 4K 规则误标、多分辨率并存宁缺勿错）、分辨率>HDR>其余排序、最多两条；大小默认 60%（30%~100% 可调）；`BadgePackSettingsView` 可切换启用的包、修改每个包的订阅地址并重新下载（失败保留原规则）、恢复内置离线规则；详情页线路选择器接入 `LineBadgePackView`（图标徽章 + 文字兜底）；`Scripts/prepare_badge_packs.py` 可重复还原；+20 断言（总计 387）
 - [x] 详情页海报池（对应 TMDB 设置 / beta18/51~53/56~58）：`PosterDisplayMode` 固定 / 随机 / 轮播三种展示方式（默认固定，TMDB 设置页可切）；`PosterPool` 解析 `images.posters` 并按「无字优先、有字补齐、评分降序、按 file_path 去重、最多 20 张」组池；`PosterCarouselGuard` 用代次令牌 + 8 秒最小翻页间隔守卫保证单链计时；`TmdbClient.posterPool(id:)` 在线拉取 `/movie/{id}/images`；本地按站点+视频缓存海报池（最多 300 条）下次进详情恢复；详情页头部按模式取图；+14 断言（总计 401）
 - [x] 重播按钮 + 站点删除名单按订阅隔离（对应 beta133 / beta135）：播放页选集条左侧加「重播」胶囊（与选集同款样式，AVPlayer 与 VLC 都 seek 到 0 后自动播放、当前倍速保持、清掉当前集续播进度；画中画小窗里不出现）；`SubscriptionHiddenSites` 按订阅保存被删站点 key（`arcane.siteDeletedBySub.v1`，旧版全局名单自动迁移到当前订阅）；更新当前订阅（下拉刷新/重新加载）成功后只清该订阅的隐藏名单、其它订阅保持隐藏；手动恢复只清当前订阅；移除订阅时清理对应名单；站点管理页说明文案写明更新订阅后会回来；+8 断言（总计 409）
+- [x] 首页长按删除站点 + 浅灰磨砂确认弹窗（对应 beta104 / beta134）：`HomeView` 站点胶囊长按（受「允许删除站点」开关与当前订阅守卫控制）弹出 `FrostedConfirmDialog`（浅灰底 + 细白边 + 圆角，取消灰钮、删除/恢复蓝钮白字）；新增可复用 `.frostedConfirm(...)` 视图修饰器，站点管理页「恢复全部已删除站点」确认弹窗也统一用它；确认文案写明更新订阅后会回来、其它订阅不受影响；`SiteDeleteGuard` 守卫与文案为纯逻辑；+2 断言（总计 411）
 - [ ] M4 对齐 beta107 mod 行为（MPV 进度同步、长按删除、网盘封面、TMDB）
 - [ ] M5 真机回归：与 APK 逐页对照
 

@@ -57,9 +57,12 @@ struct SiteManagementView: View {
             }
         }
         .navigationTitle("站点管理")
-        .confirmationDialog("恢复当前订阅的全部已删除站点？", isPresented: $showRestoreConfirm, titleVisibility: .visible) {
-            Button("恢复") { appState.restoreDeletedSites() }
-            Button("取消", role: .cancel) {}
-        }
+        .frostedConfirm(
+            isPresented: $showRestoreConfirm,
+            title: "恢复全部已删除站点？",
+            message: "只恢复当前订阅删除的站点，其它订阅保持不变。",
+            confirmTitle: "恢复",
+            onConfirm: { appState.restoreDeletedSites() }
+        )
     }
 }

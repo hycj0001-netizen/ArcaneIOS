@@ -42,7 +42,7 @@
 | `ThemeUtil` / `AnimStyle` / `NavFade` / `ExitSmooth` | 主题、动画样式、导航淡入淡出、平滑退出 | ✅ 4 套主题 + 播放进出场动画样式 + 导航淡入淡出强度（作用于根视图）+ 平滑退出开关 |
 | `BadgeSeed` / `BadgeEdit` / `BadgeLabel` / `BadgeMod` | 徽章系统（种子、编辑、标签） | ✅ 7 个内置徽章规则 + 自定义添加/删除/恢复默认 + 影片卡片叠加 |
 | `AppCustom` | 自定义应用名/图标 | ✅ 自定义应用显示名（图标名系统限制） |
-| `SiteDelete` | 长按删除站点（`arcane_site_delete`） | ✅ 站点管理页删除按钮/左滑删除；删除名单按订阅隔离持久化（`SubscriptionHiddenSites`）；恢复全部只清当前订阅；更新该订阅成功后删掉的站点回来（未更新的订阅保持隐藏，beta135）；旧版全局名单自动迁移；确认文案写明更新后会回来 |
+| `SiteDelete` | 长按删除站点（`arcane_site_delete`） | ✅ 站点管理页删除按钮/左滑删除；删除名单按订阅隔离持久化（`SubscriptionHiddenSites`）；恢复全部只清当前订阅；更新该订阅成功后删掉的站点回来（未更新的订阅保持隐藏，beta135）；旧版全局名单自动迁移；确认文案写明更新后会回来；首页站点胶囊长按弹浅灰磨砂确认窗（`FrostedConfirmDialog`），站点管理页恢复确认同款 |
 | `LiveBatch` | 直播批量管理 | ✅ 批量导入（名称,地址/纯地址、去重、合并） |
 | `PythonBatch` / `PyDirImport` / `PyImportActivity` | Python 源批量/目录导入 | ✅ 批量 .py 文件导入、源名去前缀、去重与内容校验（运行需 Python 运行时） |
 | `BrowseActivity` / `Changelog` / `KeyControl` / `ModPrefs` / `AppCustom` | 浏览页、更新日志、按键控制、mod 偏好、自定义应用名 | ✅ Changelog + AppCustom + ModPrefs 设置页 + KeyControl 跳转/音量步长逻辑 |

@@ -99,6 +99,21 @@ enum SiteDeleteStore {
     }
 }
 
+/// 首页长按删除站点的确认守卫（beta104/134）：只有开启删除开关且有当前订阅时才弹确认窗。
+enum SiteDeleteGuard {
+    static func canRequestDelete(deleteEnabled: Bool, hasActiveSubscription: Bool) -> Bool {
+        deleteEnabled && hasActiveSubscription
+    }
+
+    static func confirmTitle(siteName: String) -> String {
+        "删除站点「\(siteName)」？"
+    }
+
+    static func confirmMessage() -> String {
+        "删除只影响本机显示，更新该订阅后会回来；其它订阅不受影响。"
+    }
+}
+
 /// 线路探测（对应 `LineProbe`）：按线路名推断清晰度/协议，给出探测优先级与展示标签。
 enum LineProbe {
     /// 线路质量评分（越大越优先）：4K > 蓝光 > 高清 > HLS > 普通。

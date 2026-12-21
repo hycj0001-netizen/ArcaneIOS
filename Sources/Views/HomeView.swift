@@ -4,6 +4,9 @@ struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var modPrefs: ModPrefs
     @AppStorage("arcane.homeSortOrder") private var sortOrderRaw = HomeSortOrder.source.rawValue
+    @AppStorage("arcane.siteDeleteEnabled.v1") private var deleteEnabled = false
+    @State private var pendingDeleteSite: TVBoxSite?
+    @State private var showDeleteConfirm = false
 
     private var sortOrder: HomeSortOrder { HomeSortOrder.from(sortOrderRaw) }
 
@@ -15,6 +18,19 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             content
+                .frostedConfirm(
+                    isPresented: $showDeleteConfirm,
+                    title: SiteDeleteGuard.confirmTitle(siteName: pendingDeleteSite?.name ?? ""),
+                    message: SiteDeleteGuard.confirmMessage(),
+                    confirmTitle: "删除",
+                    onConfirm: {
+                        if let site = pendingDeleteSite { appState.deleteSite(site) }
+                        pendingDeleteSite = nil
+                    },
+                    onCancel: {
+                        pendingDeleteSite = nil
+                    }
+                )
                 .navigationTitle("首页")
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
@@ -130,11 +146,21 @@ struct HomeView: View {
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
+                    .onLongPressGesture(minimumDuration: 0.5) {
+                        handleSiteLongPress(site)
+                    }
                 }
             }
             .padding(.horizontal)
         }
         .padding(.vertical, 8)
+    }
+
+    /// 首页站点胶囊长按 → 浅灰磨砂确认窗；受「允许删除站点」开关控制。
+    private func handleSiteLongPress(_ site: TVBoxSite) {
+        guard SiteDeleteGuard.canRequestDelete(deleteEnabled: deleteEnabled, hasActiveSubscription: appState.activeSubscriptionID != nil) else { return }
+        pendingDeleteSite = site
+        showDeleteConfirm = true
     }
 
     private var categoryStrip: some View {
