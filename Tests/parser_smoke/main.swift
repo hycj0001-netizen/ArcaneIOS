@@ -579,5 +579,22 @@ check(douban.first?.id == "1292052" && douban.first?.rating == "9.7", "豆瓣条
 check(DoubanTools.ratingFraction("9.7") == 0.97 && DoubanTools.ratingFraction("8") == 0.8 && DoubanTools.ratingFraction("bad") == 0, "评分归一化")
 check(DoubanTools.parseHotHTML("<html></html>").isEmpty, "空榜单解析为空")
 
+// 41. TMDB（TmdbTools）
+var tmdb = TmdbConfig()
+check(!TmdbTools.isValid(tmdb), "空 API Key 无效")
+tmdb.apiKey = "abc123"
+check(TmdbTools.isValid(tmdb), "有 API Key 有效")
+check(TmdbTools.posterURL(path: "/poster.jpg", config: tmdb)?.absoluteString == "https://image.tmdb.org/t/p/w500/poster.jpg", "海报 URL 构造")
+var tmdb2 = TmdbConfig(); tmdb2.imageBase = "https://proxy.example/tmdb"; tmdb2.posterSize = "w342"
+check(TmdbTools.posterURL(path: "poster.jpg", config: tmdb2)?.absoluteString == "https://proxy.example/tmdb/w342/poster.jpg", "自定义反代与尺寸")
+check(TmdbTools.posterURL(path: "", config: tmdb) == nil, "空 path 返回 nil")
+check(TmdbTools.matchScore(query: "肖申克的救赎", candidate: "肖申克的救赎") == 100, "标题完全匹配")
+check(TmdbTools.matchScore(query: "The Matrix", candidate: "the-matrix") == 100, "去符号后匹配")
+check(TmdbTools.matchScore(query: "阿凡达", candidate: "阿凡达2") == 80, "包含匹配")
+check(TmdbTools.matchScore(query: "abc", candidate: "xyz") == 0, "不匹配返回 0")
+let cands: [(item: String, title: String)] = [("a", "哈利波特1"), ("b", "哈利波特与魔法石")]
+check(TmdbTools.bestMatch(query: "哈利波特与魔法石", candidates: cands) == "b", "最佳匹配")
+check(TmdbTools.yearMatches("2020", "2021") && !TmdbTools.yearMatches("2020", "2023"), "年份匹配容差")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

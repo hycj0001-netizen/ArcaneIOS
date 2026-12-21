@@ -93,6 +93,7 @@ jobs:
             Sources/Models/SubtitleModels.swift \
             Sources/Models/CastingModels.swift \
             Sources/Models/DoubanModels.swift \
+            Sources/Models/TmdbModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

@@ -33,7 +33,7 @@
 | `ProgressOverlay` | 进度浮层 | 🟡 播放信息面板显示进度/时长；浮层未做 |
 | `DetailAuto` / `DetailPage` | 进详情页自动播放（`detail_autoplay`、`detail_pull_play`） | 🟡 自动播放已做（设置可开）；下滑小窗未做 |
 | `DoubanHot` | 豆瓣热榜 | ⬜ |
-| `TmdbCover` | TMDB 封面（`arcane_tmdb_cover`） | ⬜ |
+| `TmdbCover` | TMDB 封面（`arcane_tmdb_cover`） | 🟡 TMDB 配置页（API Key/图片反代/尺寸）+ 封面 URL 构造 + 标题匹配评分；在线拉取元数据待接 |
 | `DownloadCenter` | 下载中心（`arcane_downloads`，954 KB 类） | ✅ 队列下载/暂停继续/进度/移除/仅Wi-Fi开关/详情页入队/下载完成内置播放（LocalPlayerView）/下载完成本地通知（UNUserNotificationCenter，权限开关） |
 | `MediaLibrary` / `MediaLibraryPosterFill` | 媒体库与海报填充 | ✅ 媒体库页（收藏+历史去重聚合、按站源/年份/类型分组） |
 | `PosterMode` / `PosterPetal` / `PosterCaptionFix` / `HeroHeight` / `HeroText` | 海报模式、海报花瓣、标题修复、首页高度与文字 | ⬜ |

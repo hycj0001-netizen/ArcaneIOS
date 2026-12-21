@@ -114,6 +114,11 @@ struct MineView: View {
                     } label: {
                         LabeledContent("更新日志", value: ChangelogStore.hasNewVersion() ? "有新版本说明" : "1.0.60beta107")
                     }
+                    NavigationLink {
+                        TmdbSettingsView()
+                    } label: {
+                        LabeledContent("TMDB 设置", value: TmdbTools.isValid(TmdbStore.load()) ? "已配置" : "未配置")
+                    }
                 }
 
                 Section("JS 爬虫运行时（M3）") {
