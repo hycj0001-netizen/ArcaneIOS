@@ -336,6 +336,11 @@ struct PlayerView: View {
     /// 纯滑动选集（对应 `PureSwipe`）：左右滑动切集。
     @AppStorage(PureSwipeStore.enabledKey) private var pureSwipeEnabled = true
     @State private var swipeHint: String?
+    /// 外挂字幕（对应 SubSwitch）：解析后的字幕条目。
+    @State private var externalCues: [SubtitleCue] = []
+    @State private var subtitleFileName: String?
+    @State private var showSubtitleImporter = false
+    @AppStorage(SubtitleSettings.enabledKey) private var subtitleEnabled = true
 
     private let rates: [Double] = [0.75, 1.0, 1.25, 1.5, 2.0]
 
@@ -373,6 +378,10 @@ struct PlayerView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             playerSurface
+            if subtitleEnabled, !externalCues.isEmpty, !useVLC {
+                SubtitleOverlayView(player: controller.player, cues: externalCues)
+                    .ignoresSafeArea()
+            }
             if danmakuEnabled, !danmakuComments.isEmpty, !useVLC {
                 DanmakuOverlayView(player: controller.player, comments: danmakuComments)
                     .ignoresSafeArea()
@@ -457,6 +466,10 @@ struct PlayerView: View {
         .sheet(isPresented: $showingDanmakuImport) {
             DanmakuImportSheet(input: $danmakuInput, errorText: danmakuError, count: danmakuComments.count, onImport: importDanmaku)
         }
+        .fileImporter(isPresented: $showSubtitleImporter, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
+            guard let url = try? result.get() else { return }
+            loadSubtitleFile(url)
+        }
         .sheet(isPresented: $showingInfo) {
             PlayerInfoSheet(
                 video: video,
@@ -518,6 +531,18 @@ struct PlayerView: View {
                         showingTracks = true
                     } label: {
                         Text("字幕 / 音轨")
+                    }
+                    Button {
+                        showSubtitleImporter = true
+                    } label: {
+                        Text("加载外挂字幕…")
+                    }
+                    Toggle("外挂字幕显示", isOn: $subtitleEnabled)
+                    if !externalCues.isEmpty {
+                        Button("移除外挂字幕（\(subtitleFileName ?? "")）") {
+                            externalCues = []
+                            subtitleFileName = nil
+                        }
                     }
                     Button {
                         danmakuEnabled.toggle()
@@ -617,6 +642,25 @@ struct PlayerView: View {
     private func applyRate(_ r: Double) {
         controller.setRate(r)
         vlcController.setRate(r)
+    }
+
+    /// 从文件导入外挂字幕（SRT/VTT/ASS）。
+    private func loadSubtitleFile(_ url: URL) {
+        guard url.startAccessingSecurityScopedResource() else { return }
+        defer { url.stopAccessingSecurityScopedResource() }
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+            swipeHint = "字幕文件读取失败"
+            return
+        }
+        let cues = SubtitleParser.parse(text)
+        if cues.isEmpty {
+            swipeHint = "无法解析该字幕（支持 SRT / VTT / ASS）"
+            return
+        }
+        externalCues = cues
+        subtitleFileName = url.lastPathComponent
+        subtitleEnabled = true
+        swipeHint = "已加载 \(cues.count) 条字幕 · \(url.lastPathComponent)"
     }
 
     private func importDanmaku() {

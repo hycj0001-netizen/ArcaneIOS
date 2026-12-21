@@ -517,5 +517,45 @@ check(!PureSwipeTools.shouldSwitch(enabled: true, page: 0, currentPage: 0, episo
 check(!PureSwipeTools.shouldSwitch(enabled: true, page: 3, currentPage: 0, episodeCount: 3), "越界不切")
 check(!PureSwipeTools.shouldSwitch(enabled: true, page: 0, currentPage: 0, episodeCount: 1), "单集不切")
 
+// 38. 外挂字幕解析（SubtitleParser）
+let srt = """
+1
+00:00:01,000 --> 00:00:03,000
+第一句字幕
+
+2
+00:00:04,500 --> 00:00:06,000
+第二句字幕
+"""
+let srtCues = SubtitleParser.parse(srt)
+check(srtCues.count == 2, "SRT 解析条数")
+check(srtCues.first?.start == 1.0 && srtCues.first?.end == 3.0 && srtCues.first?.text == "第一句字幕", "SRT 时间/文本")
+check(srtCues.last?.start == 4.5, "SRT 毫秒精度")
+let vtt = """
+WEBVTT
+
+00:00:01.000 --> 00:00:02.000 align:start
+<c.yellow>VTT 字幕</c>
+"""
+let vttCues = SubtitleParser.parse(vtt)
+check(vttCues.count == 1 && vttCues.first?.text == "VTT 字幕", "VTT 解析与标签去除")
+let ass = """
+[Script Info]
+ScriptType: v4.00+
+
+[Events]
+Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,ASS\\N字幕{\\i1}斜体
+Dialogue: 0,0:00:05.00,0:00:07.00,Default,,0,0,0,,第二句
+"""
+let assCues = SubtitleParser.parse(ass)
+check(assCues.count == 2, "ASS 解析条数")
+check(assCues.first?.text == "ASS\n字幕斜体", "ASS 样式代码去除与 \\N 换行")
+check(assCues.first?.start == 1.0 && assCues.last?.end == 7.0, "ASS 时间")
+check(SubtitleParser.parse(srt) == SubtitleParser.parseSRT(srt), "自动识别 SRT")
+check(SubtitleParser.active(srtCues, at: 2.0).count == 1 && SubtitleParser.active(srtCues, at: 2.0).first?.text == "第一句字幕", "当前时间字幕")
+check(SubtitleParser.active(srtCues, at: 3.5).isEmpty, "字幕间隔无显示")
+check(SubtitleParser.parseTime("01:02:03,500", comma: true) == 3723.5, "时间戳解析")
+check(SubtitleParser.parseTime("bad", comma: false) == nil, "非法时间戳返回 nil")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

@@ -8,6 +8,8 @@ struct ModSettingsView: View {
     @AppStorage(DanmakuSettings.scaleKey) private var danmakuScale: Double = 1.0
     @AppStorage(DanmakuSettings.apiTemplateKey) private var danmakuTemplate: String = ""
     @AppStorage("arcane.customAppName.v1") private var customAppName: String = ""
+    @AppStorage(SubtitleSettings.sizeKey) private var subtitleSize: Double = 18
+    @AppStorage(SubtitleSettings.bottomKey) private var subtitleBottom: Double = 60
 
     var body: some View {
         List {
@@ -71,6 +73,16 @@ struct ModSettingsView: View {
                 Toggle("详情页下滑小窗播放", isOn: $modPrefs.detailPullPlay)
                 Toggle("长按画面 2 倍速", isOn: $modPrefs.longPressSpeed)
                 Toggle("预加载", isOn: $modPrefs.preloadEnabled)
+                HStack {
+                    Text("外挂字幕字号")
+                    Slider(value: $subtitleSize, in: 10...32, step: 1)
+                    Text("\(Int(subtitleSize))").font(.caption).foregroundStyle(.secondary).frame(width: 24, alignment: .trailing)
+                }
+                HStack {
+                    Text("字幕距底部")
+                    Slider(value: $subtitleBottom, in: 20...160, step: 5)
+                    Text("\(Int(subtitleBottom))").font(.caption).foregroundStyle(.secondary).frame(width: 32, alignment: .trailing)
+                }
                 Toggle("播完自动下一集", isOn: $modPrefs.autoNextEpisode)
                 Stepper("跳过片头：\(modPrefs.skipIntroSeconds) 秒", value: $modPrefs.skipIntroSeconds, in: 0...600, step: 5)
                 Stepper("跳过片尾：\(modPrefs.skipOutroSeconds) 秒", value: $modPrefs.skipOutroSeconds, in: 0...600, step: 5)

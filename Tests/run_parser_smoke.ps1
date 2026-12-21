@@ -40,6 +40,7 @@ $sources = @(
   (Join-Path $root 'Sources\Models\ModMiscModels.swift'),
   (Join-Path $root 'Sources\Models\MediaLibraryModels.swift'),
   (Join-Path $root 'Sources\Models\PureSwipeModels.swift'),
+  (Join-Path $root 'Sources\Models\SubtitleModels.swift'),
   (Join-Path $root 'Sources\Services\CmsParser.swift'),
   (Join-Path $root 'Sources\Services\CmsClient.swift'),
   (Join-Path $root 'Sources\Services\SubscriptionLoader.swift'),
