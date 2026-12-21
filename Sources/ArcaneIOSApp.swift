@@ -15,6 +15,7 @@ struct ArcaneIOSApp: App {
     }
 
     private var theme: ArcaneTheme { ArcaneTheme.from(modPrefs.globalTheme) }
+    @AppStorage(AnimationPrefs.navKey) private var navFadeRaw = NavFadeMode.standard.rawValue
 
     var body: some Scene {
         WindowGroup {
@@ -25,6 +26,9 @@ struct ArcaneIOSApp: App {
                 .background(theme.background.ignoresSafeArea())
                 .tint(theme.accent)
                 .preferredColorScheme(theme.preferredScheme)
+                .animation(AnimationTools.fadeIntensity(NavFadeMode.from(navFadeRaw)) > 0
+                           ? .easeInOut(duration: 0.25 * AnimationTools.fadeIntensity(NavFadeMode.from(navFadeRaw)))
+                           : nil, value: appState.activeSubscriptionID)
         }
     }
 }

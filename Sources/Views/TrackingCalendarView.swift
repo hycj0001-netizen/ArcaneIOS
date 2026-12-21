@@ -4,10 +4,11 @@ import SwiftUI
 struct TrackingCalendarView: View {
     @EnvironmentObject private var appState: AppState
     @State private var newestFirst = true
-    @State private var onlyUpdated = false
+    /// 筛选模式：0 全部 / 1 只看更新 / 2 只看今天。
+    @State private var filterMode = 0
 
     private var entries: [TrackedShow] {
-        let list = onlyUpdated ? TrackingCalendarTools.updatedOnly(appState.trackedShows) : appState.trackedShows
+        let list = TrackingCalendarTools.filter(appState.trackedShows, mode: filterMode)
         return list.sorted { newestFirst ? $0.lastCheckedAt > $1.lastCheckedAt : $0.lastCheckedAt < $1.lastCheckedAt }
     }
 
@@ -61,9 +62,19 @@ struct TrackingCalendarView: View {
                         Text(newestFirst ? "排序：最近优先" : "排序：最早优先")
                     }
                     Button {
-                        onlyUpdated.toggle()
+                        filterMode = 0
                     } label: {
-                        Text(onlyUpdated ? "显示全部追剧 ✓" : "只看有更新")
+                        Text("显示全部" + (filterMode == 0 ? " ✓" : ""))
+                    }
+                    Button {
+                        filterMode = 1
+                    } label: {
+                        Text("只看有更新" + (filterMode == 1 ? " ✓" : ""))
+                    }
+                    Button {
+                        filterMode = 2
+                    } label: {
+                        Text("只看今天" + (filterMode == 2 ? " ✓" : ""))
                     }
                     Button {
                         Task { await appState.refreshTracking() }

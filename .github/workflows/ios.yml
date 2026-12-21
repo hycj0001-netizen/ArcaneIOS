@@ -96,6 +96,8 @@ jobs:
             Sources/Models/TmdbModels.swift \
             Sources/Models/WebDavModels.swift \
             Sources/Models/PythonSourceModels.swift \
+            Sources/Models/AnimationModels.swift \
+            Sources/Models/KeyControlModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

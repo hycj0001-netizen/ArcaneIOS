@@ -616,5 +616,26 @@ check(pyParsed.count == 2, "批量过滤去重（.py 且按名称）")
 check(pyParsed.map { $0.name } == ["a", "c"], "过滤后源名称")
 check(PythonSourceTools.looksValid("def init(self): pass") && !PythonSourceTools.looksValid("hello"), "Python 内容校验")
 
+// 44. 动画偏好（AnimationTools）
+check(AnimationTools.duration(.none) == 0 && AnimationTools.duration(.fade) == 0.25 && AnimationTools.duration(.slide) == 0.3, "动画时长")
+check(AnimationTools.fadeIntensity(.standard) == 1.0 && AnimationTools.fadeIntensity(.subtle) == 0.5 && AnimationTools.fadeIntensity(.none) == 0, "导航淡入强度")
+check(PlaybackAnimStyle.from("bogus") == .fade && NavFadeMode.from("bogus") == .standard, "动画偏好解析回退")
+check(PlaybackAnimStyle.allCases.count == 4 && NavFadeMode.allCases.count == 3, "动画选项数量")
+
+// 45. 按键控制（KeyControlTools）
+check(KeyControlTools.seekStep(key: "left") == 5 && KeyControlTools.seekStep(key: "up") == 10, "方向键跳转步长")
+check(KeyControlTools.seekStep(key: "enter") == nil, "未知键无跳转")
+check(KeyControlTools.volumeStep(key: "volumeUp") == 0.05 && KeyControlTools.volumeStep(key: "volumeDown") == -0.05, "音量键步长")
+check(KeyControlTools.clampedSeek(current: 100, delta: 5, duration: 200) == 105, "跳转钳制在上限内")
+check(KeyControlTools.clampedSeek(current: 199, delta: 10, duration: 200) == 200, "跳转钳制到时长")
+check(KeyControlTools.clampedSeek(current: 3, delta: -10, duration: 200) == 0, "跳转钳制到 0")
+
+// 46. 追剧筛选增强（TrackingCalendarTools.todayOnly）
+let tToday = TrackingTools.makeEntry(video: mkVideo("今天", remark: "", episodes: 1), now: now)
+let tOld = TrackingTools.makeEntry(video: mkVideo("旧", remark: "", episodes: 1), now: now.addingTimeInterval(-3 * 86400))
+check(TrackingCalendarTools.todayOnly([tToday, tOld], now: now, calendar: cal).count == 1, "只看今天筛选")
+check(TrackingCalendarTools.filter([tToday, tOld], mode: 0, now: now, calendar: cal).count == 2, "筛选模式 0 全部")
+check(TrackingCalendarTools.filter([tToday, tOld], mode: 2, now: now, calendar: cal).map { $0.video.name } == ["今天"], "筛选模式 2 只看今天")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

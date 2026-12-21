@@ -35,6 +35,8 @@ swiftc -swift-version 5 -O -o "$OUT" \
   "$ROOT/Sources/Models/TmdbModels.swift" \
   "$ROOT/Sources/Models/WebDavModels.swift" \
   "$ROOT/Sources/Models/PythonSourceModels.swift" \
+  "$ROOT/Sources/Models/AnimationModels.swift" \
+  "$ROOT/Sources/Models/KeyControlModels.swift" \
   "$ROOT/Sources/Services/CmsParser.swift" \
   "$ROOT/Sources/Services/CmsClient.swift" \
   "$ROOT/Sources/Services/SubscriptionLoader.swift" \

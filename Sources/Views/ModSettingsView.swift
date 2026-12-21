@@ -10,6 +10,9 @@ struct ModSettingsView: View {
     @AppStorage("arcane.customAppName.v1") private var customAppName: String = ""
     @AppStorage(SubtitleSettings.sizeKey) private var subtitleSize: Double = 18
     @AppStorage(SubtitleSettings.bottomKey) private var subtitleBottom: Double = 60
+    @AppStorage(AnimationPrefs.animKey) private var animStyleRaw = PlaybackAnimStyle.fade.rawValue
+    @AppStorage(AnimationPrefs.navKey) private var navFadeRaw = NavFadeMode.standard.rawValue
+    @AppStorage(AnimationPrefs.exitKey) private var smoothExit = false
 
     var body: some View {
         List {
@@ -91,6 +94,17 @@ struct ModSettingsView: View {
                         Text(m.displayName).tag(m.rawValue)
                     }
                 }
+                Picker("播放进出场动画", selection: $animStyleRaw) {
+                    ForEach(PlaybackAnimStyle.allCases) { s in
+                        Text(s.displayName).tag(s.rawValue)
+                    }
+                }
+                Picker("导航淡入淡出", selection: $navFadeRaw) {
+                    ForEach(NavFadeMode.allCases) { m in
+                        Text(m.displayName).tag(m.rawValue)
+                    }
+                }
+                Toggle("平滑退出", isOn: $smoothExit)
             }
             Section("搜索") {
                 Toggle("默认精确搜索", isOn: $modPrefs.exactSearch)

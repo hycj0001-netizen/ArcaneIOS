@@ -94,6 +94,21 @@ enum TrackingCalendarTools {
         entries.filter { $0.hasUpdate }
     }
 
+    /// 只保留今天检查过的条目（对应「只看今天」）。
+    static func todayOnly(_ entries: [TrackedShow], now: Date = Date(), calendar: Calendar = .current) -> [TrackedShow] {
+        let today = calendar.startOfDay(for: now)
+        return entries.filter { $0.lastCheckedAt >= today }
+    }
+
+    /// 组合筛选：更新/今天/全部。
+    static func filter(_ entries: [TrackedShow], mode: Int, now: Date = Date(), calendar: Calendar = .current) -> [TrackedShow] {
+        switch mode {
+        case 1: return updatedOnly(entries)
+        case 2: return todayOnly(entries, now: now, calendar: calendar)
+        default: return entries
+        }
+    }
+
     /// 日期标题：今天 / 昨天 / M月d日。
     static func dayTitle(_ day: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
         let today = calendar.startOfDay(for: now)
