@@ -30,6 +30,8 @@ swiftc -swift-version 5 -O -o "$OUT" \
   "$ROOT/Sources/Models/MediaLibraryModels.swift" \
   "$ROOT/Sources/Models/PureSwipeModels.swift" \
   "$ROOT/Sources/Models/SubtitleModels.swift" \
+  "$ROOT/Sources/Models/CastingModels.swift" \
+  "$ROOT/Sources/Models/DoubanModels.swift" \
   "$ROOT/Sources/Services/CmsParser.swift" \
   "$ROOT/Sources/Services/CmsClient.swift" \
   "$ROOT/Sources/Services/SubscriptionLoader.swift" \

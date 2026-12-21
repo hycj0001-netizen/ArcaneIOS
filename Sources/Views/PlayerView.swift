@@ -562,6 +562,13 @@ struct PlayerView: View {
                         Label("锁定播放器", systemImage: "lock.fill")
                     }
                     Divider()
+                    if CastingTools.canCast(url: episode.url) {
+                        Menu("投屏到电视") {
+                            // AVRoutePickerView 提供系统 AirPlay/DLNA 设备选择
+                            CastingPickerView(tintColor: .white)
+                                .frame(width: 220, height: 44)
+                        }
+                    }
                     Menu("选集") {
                         Button("上一集") { switchEpisode(delta: -1) }
                             .disabled(!canSwitch(delta: -1))

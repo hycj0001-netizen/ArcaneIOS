@@ -557,5 +557,27 @@ check(SubtitleParser.active(srtCues, at: 3.5).isEmpty, "字幕间隔无显示")
 check(SubtitleParser.parseTime("01:02:03,500", comma: true) == 3723.5, "时间戳解析")
 check(SubtitleParser.parseTime("bad", comma: false) == nil, "非法时间戳返回 nil")
 
+// 39. 投屏（CastingTools）
+check(CastingTools.canCast(url: "https://a/1.m3u8") && CastingTools.canCast(url: "file:///tmp/x.mp4"), "网络/本地片源可投屏")
+check(!CastingTools.canCast(url: "https://a/movie.iso") && !CastingTools.canCast(url: "https://a/BDMV/index"), "ISO/蓝光不可投屏")
+check(CastingTools.displayName("  客厅电视  ") == "客厅电视" && CastingTools.displayName("  ") == "未知设备", "设备名回退")
+check(CastingTools.kindLabel("airplay") == "AirPlay" && CastingTools.kindLabel("dlna") == "DLNA", "设备类型标签")
+let d1 = CastingDevice(id: "a", name: "电视A", kind: "airplay")
+let d2 = CastingDevice(id: "a", name: "电视A", kind: "airplay")
+let d3 = CastingDevice(id: "b", name: "电视B", kind: "dlna")
+check(CastingTools.dedupe([d1, d2, d3]).count == 2, "设备去重")
+
+// 40. 豆瓣热榜（DoubanTools）
+let doubanHTML = """
+<li class="item"><a href="https://movie.douban.com/subject/1292052/"><img src="https://img/p1.jpg" alt="肖申克的救赎"></a><span class="rating_num">9.7</span></li>
+<li class="item"><a href="https://movie.douban.com/subject/1291546/"><img src="https://img/p2.jpg" alt="霸王别姬"></a><span class="rating_num">9.6</span></li>
+"""
+let douban = DoubanTools.parseHotHTML(doubanHTML)
+check(douban.count == 2, "豆瓣榜单解析条数")
+check(douban.first?.title == "肖申克的救赎" && douban.first?.rank == 1, "豆瓣条目标题与排名")
+check(douban.first?.id == "1292052" && douban.first?.rating == "9.7", "豆瓣条目 ID 与评分")
+check(DoubanTools.ratingFraction("9.7") == 0.97 && DoubanTools.ratingFraction("8") == 0.8 && DoubanTools.ratingFraction("bad") == 0, "评分归一化")
+check(DoubanTools.parseHotHTML("<html></html>").isEmpty, "空榜单解析为空")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

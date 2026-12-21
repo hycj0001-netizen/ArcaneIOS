@@ -19,6 +19,13 @@ struct HomeView: View {
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         NavigationLink {
+                            DoubanHotView()
+                        } label: {
+                            Image(systemName: "flame")
+                        }
+                    }
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        NavigationLink {
                             SiteSearchView()
                         } label: {
                             Image(systemName: "magnifyingglass")
