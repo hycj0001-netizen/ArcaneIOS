@@ -44,6 +44,8 @@ final class AppState: ObservableObject {
     @Published var epgError: String?
 
     @Published var disabledSiteKeys: Set<String> = []
+    /// 用户主动删除的站点 key（对应 `SiteDelete`）。
+    @Published var deletedSiteKeys: Set<String> = []
     @Published var favorites: [CmsVideo] = []
     /// 追剧列表（对应「最近追剧 / 追剧模块」）。
     @Published var trackedShows: [TrackedShow] = []
@@ -66,6 +68,7 @@ final class AppState: ObservableObject {
     private let activeKey = "arcane.activeSubscription.v1"
     private let historyKey = "arcane.history.v1"
     private let disabledSitesKey = "arcane.disabledSites.v1"
+    private let deletedSitesKey = "arcane.siteDeleted.v1"
     private let favoritesKey = "arcane.favorites.v1"
     private let engineKey = "arcane.playbackEngine.v1"
     private let pinnedSearchSitesKey = "arcane.pinnedSearchSites.v1"
@@ -84,12 +87,32 @@ final class AppState: ObservableObject {
 
     /// 首页站点列表（对应 FongMi 首页导航，过滤 hide=1 与用户手动关闭的站点）。
     var sites: [TVBoxSite] {
-        (config?.sites ?? []).filter { !$0.hide && !disabledSiteKeys.contains($0.key) }
+        (config?.sites ?? []).filter { !$0.hide && !disabledSiteKeys.contains($0.key) && !deletedSiteKeys.contains($0.key) }
     }
 
-    /// 订阅内全部未隐藏站点（站点管理页用）。
+    /// 订阅内未隐藏站点（站点管理页用）。
     var allSites: [TVBoxSite] {
-        (config?.sites ?? []).filter { !$0.hide }
+        (config?.sites ?? []).filter { !$0.hide && !deletedSiteKeys.contains($0.key) }
+    }
+
+    /// 站点删除（对应 SiteDelete）：删除后从导航中隐藏并记录，可恢复。
+    func deleteSite(_ site: TVBoxSite) {
+        deletedSiteKeys.insert(site.key)
+        SiteDeleteStore.save(deletedSiteKeys)
+        SiteDeleteStore.record(key: site.key)
+        log("INFO", "已删除站点「\(site.name)」")
+        if activeSiteKey == site.key {
+            activeSiteKey = nil
+            resetContent()
+            if let next = sites.first(where: { $0.isCms }) ?? sites.first {
+                Task { await selectSite(next) }
+            }
+        }
+    }
+
+    func restoreDeletedSites() {
+        deletedSiteKeys = []
+        SiteDeleteStore.save(deletedSiteKeys)
     }
 
     var activeSite: TVBoxSite? {
@@ -121,6 +144,7 @@ final class AppState: ObservableObject {
            let saved = try? JSONDecoder().decode([String].self, from: data) {
             disabledSiteKeys = Set(saved)
         }
+        deletedSiteKeys = SiteDeleteStore.load()
         if let data = UserDefaults.standard.data(forKey: favoritesKey),
            let saved = try? JSONDecoder().decode([CmsVideo].self, from: data) {
             favorites = saved

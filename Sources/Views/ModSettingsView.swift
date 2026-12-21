@@ -7,6 +7,7 @@ struct ModSettingsView: View {
     @AppStorage(DanmakuSettings.speedKey) private var danmakuWindow: Double = 8.0
     @AppStorage(DanmakuSettings.scaleKey) private var danmakuScale: Double = 1.0
     @AppStorage(DanmakuSettings.apiTemplateKey) private var danmakuTemplate: String = ""
+    @AppStorage("arcane.customAppName.v1") private var customAppName: String = ""
 
     var body: some View {
         List {
@@ -32,6 +33,12 @@ struct ModSettingsView: View {
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
                 Text("占位符：{name} 片名（自动 URL 编码）、{episode} 集号；接口需返回 B 站 XML 或 JSON 弹幕数组。播放页菜单「从弹幕 API 加载」使用。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Section("应用") {
+                TextField("应用名称（留空为 Arcane）", text: $customAppName)
+                Text("对应 mod 的 custom_app_name：自定义 App 内的显示名称（图标名称由系统限制不可运行时修改）。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

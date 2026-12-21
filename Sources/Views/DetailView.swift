@@ -316,9 +316,12 @@ private struct DetailSourcePickerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if playFrom.count > 1 {
+                // 线路探测：按质量（4K/蓝光/HD/HLS）降序展示，tag 仍是原索引
+                let pairs = playFrom.enumerated().map { (name: $0.element, index: $0.offset) }
+                    .sorted { LineProbe.quality($0.name) > LineProbe.quality($1.name) }
                 Picker("播放源", selection: $sourceIndex) {
-                    ForEach(Array(playFrom.enumerated()), id: \.offset) { item in
-                        Text(item.element + (LineBadge.badge(for: item.element).map { " · \($0)" } ?? "")).tag(item.offset)
+                    ForEach(pairs, id: \.index) { item in
+                        Text(lineLabel(item.name)).tag(item.index)
                     }
                 }
                 .pickerStyle(.menu)
@@ -333,6 +336,15 @@ private struct DetailSourcePickerView: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func lineLabel(_ name: String) -> String {
+        var label = name
+        if let badge = LineBadge.badge(for: name) { label += " · \(badge)" }
+        if let probe = Optional(LineProbe.label(name)), !probe.isEmpty, probe != LineBadge.badge(for: name) {
+            label += " · \(probe)"
+        }
+        return label
     }
 }
 

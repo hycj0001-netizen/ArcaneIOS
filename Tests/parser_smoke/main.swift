@@ -478,5 +478,18 @@ check(WebHomeTools.normalize("") == nil && WebHomeTools.normalize("   ") == nil,
 check(WebHomeTools.normalize("not a url") == nil, "非法地址返回 nil")
 check(WebHomeTools.isLoadable(URL(string: "https://a.com")!) && WebHomeTools.isLoadable(URL(string: "file:///x")!) && !WebHomeTools.isLoadable(URL(string: "ftp://a.com")!), "可加载协议判定")
 
+// 34. 线路探测（LineProbe）
+check(LineProbe.quality("4K HDR") == 100 && LineProbe.quality("m3u8") == 60 && LineProbe.quality("普通") == 30, "线路质量评分")
+check(LineProbe.label("蓝光1080P") == "蓝光" && LineProbe.label("普通") == "", "线路探测标签")
+let lines = ["普通线路", "4K 超清", "m3u8", "蓝光"]
+check(LineProbe.sortedLines(lines).first == "4K 超清", "线路按质量降序")
+check(LineProbe.sortedLines(lines).last == "普通线路", "质量最低的排最后")
+check(LineProbe.sortedLines(lines).count == lines.count, "线路排序不丢项")
+
+// 35. 更新日志与应用自定义
+check(ChangelogStore.entries.count >= 1 && ChangelogStore.entries.first?.version == "1.0.60beta107", "更新日志条目")
+check(ChangelogStore.hasNewVersion(current: "1.0.60beta107") == true, "预览页显示新版本说明")
+check(AppCustomStore.displayName == "Arcane", "默认应用名")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

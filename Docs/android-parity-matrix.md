@@ -26,7 +26,7 @@
 | `SiteSearch` | 只搜指定站源（`site_search`） | ✅ `@源名 关键词` 语法 + 搜索站源列表与置顶 |
 | `EpisodeList` | 选集列表模式（`episode_list_mode`） | ✅ 详情页正/倒序、精简集名、跳转到第 N 集、网格/列表样式切换 |
 | `LineFollow` | 换线跟随（记住线路，换源后跟随） | ✅ LineFollowStore 记住每条影片上次线路并自动选中 |
-| `LineProbe` / `LineBadge` / `LineBadgeText` | 线路探测、线路徽章 | 🟡 LineBadge 徽章推断（4K/蓝光/HLS 等）；LineProbe 未做 |
+| `LineProbe` / `LineBadge` / `LineBadgeText` | 线路探测、线路徽章 | ✅ LineBadge 徽章推断 + LineProbe 线路质量评分/探测标签/按质量降序（详情页线路选择器） |
 | `SubSwitch` / `SubPopup` / `SubtitleKeep` | 字幕切换、字幕弹窗、字幕保持 | 🟡 播放页「字幕 / 音轨」选择面板（AVMediaSelectionGroup 字幕+音轨切换、当前选中标记）；缺外挂字幕加载/样式 |
 | `MpvInline` / `MpvKernel` / `MpvPlayerActivity` | MPV 内联/内核选择/播放页 | 🟡 内核选择已做（AVPlayer/VLC） |
 | `PipButton` / `PipBadgeOverlay` | 画中画按钮与徽章浮层（`modfix_pip_browse`/`modfix_pip_exit`） | 🟡 原生 PiP 可用，缺按钮与浮层 |
@@ -42,10 +42,10 @@
 | `ThemeUtil` / `AnimStyle` / `NavFade` / `ExitSmooth` | 主题、动画样式、导航淡入淡出、平滑退出 | 🟡 4 套主题（黑曜石/浅色/冰白/炫彩）与主题色/背景已接入；动画未做 |
 | `BadgeSeed` / `BadgeEdit` / `BadgeLabel` / `BadgeMod` | 徽章系统（种子、编辑、标签） | ✅ 7 个内置徽章规则 + 自定义添加/删除/恢复默认 + 影片卡片叠加 |
 | `AppCustom` | 自定义应用名/图标（`custom_app_name`/`custom_app_icon`） | ⬜ |
-| `SiteDelete` | 长按删除站点（`arcane_site_delete`） | ⬜ |
+| `SiteDelete` | 长按删除站点（`arcane_site_delete`） | ✅ 站点管理页删除按钮/左滑删除、持久化、恢复全部 |
 | `LiveBatch` | 直播批量管理 | ⬜ |
 | `PythonBatch` / `PyDirImport` / `PyImportActivity` | Python 源批量/目录导入 | ⬜ |
-| `BrowseActivity` / `Changelog` / `KeyControl` / `ModPrefs` | 浏览页、更新日志、按键控制、mod 偏好 | 🟡 `ModPrefs` 的偏好项部分已做 |
+| `BrowseActivity` / `Changelog` / `KeyControl` / `ModPrefs` / `AppCustom` | 浏览页、更新日志、按键控制、mod 偏好、自定义应用名 | ✅ Changelog 更新日志页 + AppCustom 自定义应用名 + ModPrefs 设置页 |
 
 ## 三、iOS 现状摘要（2026-12-17）
 
