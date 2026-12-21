@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import UserNotifications
 
 /// 下载中心（对应 `DownloadCenter`）：基于 URLSessionDownloadTask 的队列下载，带断点续传数据持久化。
 @MainActor
@@ -8,6 +9,8 @@ final class DownloadManager: NSObject, ObservableObject {
 
     @Published private(set) var tasks: [DownloadTaskItem] = []
     @Published private(set) var wifiOnly: Bool = false
+    /// 是否已获得本地通知权限（下载完成通知）。
+    @Published private(set) var notificationsAuthorized: Bool = false
 
     private var backgroundTasks: [UUID: URLSessionDownloadTask] = [:]
     private var resumeData: [UUID: Data] = [:]
@@ -65,11 +68,28 @@ final class DownloadManager: NSObject, ObservableObject {
 
     // MARK: - 任务操作
 
+    /// 请求本地通知权限（用于「下载完成」通知）。
+    func requestNotificationPermission() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] granted, _ in
+            Task { @MainActor in self?.notificationsAuthorized = granted }
+        }
+    }
+
+    private func notifyCompletion(_ item: DownloadTaskItem) {
+        let content = UNMutableNotificationContent()
+        content.title = "下载完成"
+        content.body = "\(item.videoName) \(item.episodeName)"
+        content.sound = .default
+        let request = UNNotificationRequest(identifier: "download-\(item.id.uuidString)", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
+    }
+
     func enqueue(video: CmsVideo, episode: CmsEpisode) {
         let raw = episode.url.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalized = raw.hasPrefix("//") ? "https:" + raw : raw
         guard let url = URL(string: normalized) else { return }
         if tasks.contains(where: { $0.url == normalized && $0.status != .failed }) { return }
+        requestNotificationPermission()
         let ext = url.pathExtension.isEmpty ? "mp4" : url.pathExtension
         let safeName = (video.name + "_" + episode.name).replacingOccurrences(of: "/", with: "_")
         let item = DownloadTaskItem(
@@ -170,6 +190,7 @@ extension DownloadManager: URLSessionDownloadDelegate {
                 tasks[idx].totalBytes = max(tasks[idx].totalBytes, size)
                 tasks[idx].status = .completed
                 backgroundTasks.removeValue(forKey: tasks[idx].id)
+                notifyCompletion(tasks[idx])
             } catch {
                 tasks[idx].status = .failed
                 tasks[idx].errorText = error.localizedDescription

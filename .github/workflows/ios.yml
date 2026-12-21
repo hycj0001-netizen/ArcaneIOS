@@ -86,6 +86,7 @@ jobs:
             Sources/Models/CacheTools.swift \
             Sources/Models/HomeRecommendModels.swift \
             Sources/Models/LogModels.swift \
+            Sources/Models/WebHomeModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

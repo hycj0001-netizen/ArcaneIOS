@@ -24,6 +24,9 @@ struct DownloadCenterView: View {
                         get: { downloads.wifiOnly },
                         set: { downloads.setWifiOnly($0) }
                     ))
+                    Button(downloads.notificationsAuthorized ? "下载完成通知：已开启" : "开启下载完成通知") {
+                        downloads.requestNotificationPermission()
+                    }
                     Button("清除已完成") { downloads.removeCompleted() }
                     Button("清空全部", role: .destructive) { downloads.clearAll() }
                 } label: {

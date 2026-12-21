@@ -99,6 +99,11 @@ struct MineView: View {
                     } label: {
                         LabeledContent("运行日志", value: "\(appState.logs.count) 条")
                     }
+                    NavigationLink {
+                        WebHomeView()
+                    } label: {
+                        LabeledContent("网页主页", value: "WebView")
+                    }
                 }
 
                 Section("JS 爬虫运行时（M3）") {

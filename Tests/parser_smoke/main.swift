@@ -469,5 +469,14 @@ check(exported.split(separator: "\n").count == 2, "日志导出每行一条")
 check(LogTools.trim(logList, limit: 0) == logList, "上限非法不截断")
 check(LogTools.exportText([]).isEmpty, "空日志导出为空字符串")
 
+// 33. 网页主页地址（WebHomeTools）
+check(WebHomeTools.normalize("example.com")?.absoluteString == "https://example.com", "裸域名自动补 https://")
+check(WebHomeTools.normalize("  https://a.b/c?d=1  ")?.absoluteString == "https://a.b/c?d=1", "HTTPS 地址原样保留")
+check(WebHomeTools.normalize("http://localhost:8080/home")?.absoluteString == "http://localhost:8080/home", "HTTP 地址保留")
+check(WebHomeTools.normalize("file:///tmp/home.html")?.scheme == "file", "file 地址保留")
+check(WebHomeTools.normalize("") == nil && WebHomeTools.normalize("   ") == nil, "空地址返回 nil")
+check(WebHomeTools.normalize("not a url") == nil, "非法地址返回 nil")
+check(WebHomeTools.isLoadable(URL(string: "https://a.com")!) && WebHomeTools.isLoadable(URL(string: "file:///x")!) && !WebHomeTools.isLoadable(URL(string: "ftp://a.com")!), "可加载协议判定")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)
