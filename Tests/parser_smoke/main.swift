@@ -726,5 +726,17 @@ let tmdbTV: [String: Any] = ["id": 9, "name": "剧集名", "first_air_date": "20
 check(TmdbTools.parseResult(tmdbTV)?.title == "剧集名" && TmdbTools.parseResult(tmdbTV)?.year == "2023", "TMDB 电视剧字段回退")
 check(TmdbTools.parseResult(["id": 0]) == nil && TmdbTools.parseResult("bad") == nil, "TMDB 非法条目返回 nil")
 
+// 55. 播出日历（ScheduleTools）
+check(ScheduleTools.weekday(from: "每周五更新") == 5 && ScheduleTools.weekday(from: "周日更新") == 7, "更新日推断（中文）")
+check(ScheduleTools.weekday(from: "Monday 更新") == 1 && ScheduleTools.weekday(from: "Friday") == 5, "更新日推断（英文）")
+check(ScheduleTools.weekday(from: "已完结") == nil, "无更新日返回 nil")
+let schedShow = TrackingTools.makeEntry(video: mkVideo("周五剧", remark: "每周五更新", episodes: 5), now: now)
+let scheds = ScheduleTools.generate(for: [schedShow], from: now, days: 14, calendar: cal)
+check(scheds.count >= 2 && scheds.first?.episode == 6, "生成排期（下集从最新+1）")
+check(scheds.allSatisfy { cal.dateComponents([.weekday], from: $0.airDate).weekday == 5 }, "排期日期均为周五")
+check(ScheduleTools.groupByDay(scheds, calendar: cal).count == scheds.count, "排期按日期分组")
+check(ScheduleTools.title(EpisodeSchedule(showName: "剧", episode: 3, airDate: now)) == "第 3 集", "排期标题")
+check(ScheduleTools.title(EpisodeSchedule(showName: "剧", episode: 3, airDate: now, title: "大结局")) == "大结局", "排期自定义标题")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

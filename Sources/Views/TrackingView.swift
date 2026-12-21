@@ -65,6 +65,13 @@ struct TrackingView: View {
                 }
             }
             ToolbarItem(placement: .navigationBarTrailing) {
+                NavigationLink {
+                    ScheduleView()
+                } label: {
+                    Image(systemName: "calendar.badge.clock")
+                }
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
                     Task { await appState.refreshTracking() }
                 } label: {
