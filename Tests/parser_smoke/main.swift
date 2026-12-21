@@ -845,5 +845,36 @@ do {
     check(false, "读取内置徽章包资源失败：\(error)")
 }
 
+// 59. 详情页海报池（无字优先 / 20 张上限 / 固定·随机·轮播 / 8 秒单链计时守卫）
+let rawPosters: [[String: Any]] = [
+    ["file_path": "/zh1.jpg", "iso_639_1": "zh", "vote_average": 9.0],
+    ["file_path": "/en1.jpg", "iso_639_1": "en", "vote_average": 8.0],
+    ["file_path": "/none1.jpg", "iso_639_1": NSNull(), "vote_average": 5.0],
+    ["file_path": "/none2.jpg", "vote_average": 7.0],
+    ["file_path": "/none1.jpg", "iso_639_1": "xx", "vote_average": 9.9],
+    ["bad": 1],
+]
+let parsedPosters = PosterPool.parsePosters(rawPosters)
+check(parsedPosters.count == 5 && parsedPosters[2].isTextless && !parsedPosters[0].isTextless, "海报条目解析与无字识别")
+let builtPool = PosterPool.build(from: parsedPosters)
+check(builtPool == ["/none2.jpg", "/none1.jpg", "/zh1.jpg", "/en1.jpg"], "海报池：无字优先、评分降序、去重、有字补齐")
+let manyPosters = (0..<30).map { TmdbPoster(filePath: "/p\($0).jpg", language: nil, voteAverage: Double($0)) }
+check(PosterPool.build(from: manyPosters).count == 20 && PosterPool.build(from: manyPosters).first == "/p29.jpg", "海报池最多 20 张且取评分最高的")
+let imagesResponse: [String: Any] = ["images": ["posters": rawPosters]]
+check(PosterPool.parsePosters(imagesResponse).count == 5, "解析整个 images 响应")
+check(PosterDisplayMode.from("carousel") == .carousel && PosterDisplayMode.from("weird") == .fixed && PosterPoolStore.defaultMode == .fixed, "海报展示模式解析与默认固定")
+check(PosterPoolPicker.initialIndex(mode: .fixed, poolCount: 5, fixedIndex: 9, random: { 3 }) == 4, "固定模式越界钳制到末张")
+check(PosterPoolPicker.initialIndex(mode: .random, poolCount: 5, random: { 3 }) == 3 && PosterPoolPicker.initialIndex(mode: .random, poolCount: 5, random: { 99 }) == 4, "随机模式按随机数取图并钳制")
+check(PosterPoolPicker.initialIndex(mode: .carousel, poolCount: 5, random: { 3 }) == 0 && PosterPoolPicker.initialIndex(mode: .carousel, poolCount: 0, random: { 3 }) == 0, "轮播模式从第一张开始、空池为 0")
+check(PosterPoolPicker.nextIndex(mode: .carousel, currentIndex: 4, poolCount: 5) == 0 && PosterPoolPicker.nextIndex(mode: .carousel, currentIndex: 1, poolCount: 5) == 2, "轮播循环到下一张")
+check(PosterPoolPicker.nextIndex(mode: .fixed, currentIndex: 2, poolCount: 5) == 2 && PosterPoolPicker.nextIndex(mode: .random, currentIndex: 9, poolCount: 5) == 4, "非轮播模式不自动翻页")
+var posterGuard = PosterCarouselGuard()
+let posterToken1 = posterGuard.restart()
+check(posterGuard.consumeFlip(token: posterToken1, now: 100) == true && posterGuard.consumeFlip(token: posterToken1, now: 105) == false, "轮播最小间隔守卫：8 秒内不连翻")
+check(posterGuard.consumeFlip(token: posterToken1, now: 108) == true, "满 8 秒允许翻页")
+let posterToken2 = posterGuard.restart()
+check(posterGuard.consumeFlip(token: posterToken1, now: 200) == false && posterGuard.consumeFlip(token: posterToken2, now: 200) == true, "代次令牌：旧计时链失效、新链生效")
+check(PosterCarouselGuard.interval == 8 && PosterPool.maxCount == 20 && PosterPoolStore.modeKey == "arcane.mod.tmdb_poster_mode", "轮播 8 秒、池子上限 20、偏好键固定")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

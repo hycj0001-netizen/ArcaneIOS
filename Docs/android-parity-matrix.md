@@ -33,7 +33,7 @@
 | `ProgressOverlay` | 进度浮层 | ✅ 播放页可开关的迷你进度条浮层（ProgressOverlayView） |
 | `DetailAuto` / `DetailPage` | 进详情页自动播放（`detail_autoplay`、`detail_pull_play`） | ✅ 自动播放已做（设置可开）；下滑小窗逻辑与 MiniPlayerView 已做（详情页下拉手势触发） |
 | `DoubanHot` | 豆瓣热榜 | ✅ 榜单 HTML 解析 + 搜索（首页 🔥 入口） |
-| `TmdbCover` | TMDB 封面（`arcane_tmdb_cover`） | ✅ TMDB 配置 + 在线搜索/详情（Bearer/v3）+ 详情页匹配面板（TmdbMatchView）应用封面与简介 + 标题评分 |
+| `TmdbCover` | TMDB 封面（`arcane_tmdb_cover`） | ✅ TMDB 配置 + 在线搜索/详情（Bearer/v3）+ 详情页匹配面板（TmdbMatchView）应用封面与简介 + 标题评分 + 详情页海报池：固定/随机/轮播三种展示方式、最多 20 张（无字优先、有字补齐、评分降序、去重）、每 8 秒轮播（代次令牌 + 最小翻页间隔守卫单链计时）、`/movie/{id}/images` 在线拉取并本地缓存（最多 300 条） |
 | `DownloadCenter` | 下载中心（`arcane_downloads`，954 KB 类） | ✅ 队列下载/暂停继续/进度/移除/仅Wi-Fi开关/详情页入队/下载完成内置播放（LocalPlayerView）/下载完成本地通知（UNUserNotificationCenter，权限开关） |
 | `MediaLibrary` / `MediaLibraryPosterFill` | 媒体库与海报填充 | ✅ 媒体库页（收藏+历史去重聚合、按站源/年份/类型分组） |
 | `PosterMode` / `PosterPetal` / `PosterCaptionFix` / `HeroHeight` / `HeroText` | 海报模式、海报花瓣、标题修复、首页高度与文字 | ✅ 3 种海报样式 + 标题截断 + Hero 轮播/高度可调 |

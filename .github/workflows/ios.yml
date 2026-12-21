@@ -108,6 +108,7 @@ jobs:
             Sources/Models/GestureModels.swift \
             Sources/Models/SubtitleStyleModels.swift \
             Sources/Models/BadgePackModels.swift \
+            Sources/Models/PosterPoolModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/BadgePackService.swift \
             Sources/Services/CmsClient.swift \

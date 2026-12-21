@@ -22,8 +22,22 @@ struct DetailView: View {
     @State private var showPlayer = false
     @State private var showTmdbMatch = false
     @State private var appliedTmdb: TmdbResult?
+    @State private var posterPool: [String] = []
+    @State private var posterIndex = 0
+    @AppStorage(PosterPoolStore.modeKey) private var posterModeRaw = PosterDisplayMode.fixed.rawValue
 
     private var v: CmsVideo { detail ?? video }
+
+    private var posterMode: PosterDisplayMode { PosterDisplayMode.from(posterModeRaw) }
+
+    /// 详情页当前海报地址：池子（TMDB 海报池）里按模式取图；没有池子时用原始封面。
+    private var currentPosterURL: String {
+        guard posterPool.indices.contains(posterIndex) else { return v.pic }
+        if let url = TmdbTools.posterURL(path: posterPool[posterIndex], config: TmdbStore.load()) {
+            return url.absoluteString
+        }
+        return v.pic
+    }
 
     private var episodes: [CmsEpisode] {
         guard v.episodes.indices.contains(sourceIndex) else { return [] }
@@ -56,7 +70,7 @@ struct DetailView: View {
 
     var body: some View {
         ScrollViewContent(
-            video: v, metaText: metaText, loading: loading, errorText: errorText,
+            video: v, posterURL: currentPosterURL, metaText: metaText, loading: loading, errorText: errorText,
             introExpanded: $introExpanded, playFrom: v.playFrom, sourceIndex: $sourceIndex,
             currentLineName: currentLineName, episodes: episodes, orderedEpisodes: orderedEpisodes,
             episodeOrder: $episodeOrder, simplifiedNames: $simplifiedNames, jumpTarget: $jumpTarget,
@@ -68,7 +82,22 @@ struct DetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(content: detailToolbar)
         .task {
+            loadSavedPosterPool()
             await loadDetailIfNeeded()
+        }
+        .task(id: "\(posterModeRaw)-\(posterPool.count)-\(appliedTmdb?.id ?? 0)") {
+            // 海报轮播：只有轮播模式且池子里多于一张时才跑；单一计时链，换剧/换模式/换池时旧链被自动取消。
+            guard posterMode == .carousel, posterPool.count > 1 else { return }
+            var carouselGuard = PosterCarouselGuard()
+            let token = carouselGuard.restart()
+            while !Task.isCancelled {
+                let interval = UInt64(PosterCarouselGuard.interval * 1_000_000_000)
+                try? await Task.sleep(nanoseconds: interval)
+                if Task.isCancelled { break }
+                let now = Date().timeIntervalSince1970
+                guard carouselGuard.consumeFlip(token: token, now: now) else { continue }
+                posterIndex = PosterPoolPicker.nextIndex(mode: .carousel, currentIndex: posterIndex, poolCount: posterPool.count)
+            }
         }
         .contextMenu {
             Button {
@@ -109,6 +138,10 @@ struct DetailView: View {
         .onChange(of: sourceIndex) { newValue in
             rememberLine(index: newValue)
         }
+        .onChange(of: posterModeRaw) { newValue in
+            let count = posterPool.count
+            posterIndex = PosterPoolPicker.initialIndex(mode: PosterDisplayMode.from(newValue), poolCount: count, random: { count > 0 ? Int.random(in: 0..<count) : 0 })
+        }
     }
 
     /// 应用 TMDB 匹配：替换封面与简介（用匹配结果构造新影片）。
@@ -122,6 +155,26 @@ struct DetailView: View {
         )
         detail = newV
         appliedTmdb = result
+        loadPosterPool(tmdbId: result.id)
+    }
+
+    /// 拉取 TMDB 海报池并按当前展示模式刷新索引，同时缓存到本地供下次进入恢复。
+    private func loadPosterPool(tmdbId: Int) {
+        Task { @MainActor in
+            guard let pool = try? await TmdbClient().posterPool(id: tmdbId), !pool.isEmpty else { return }
+            posterPool = pool
+            let count = pool.count
+            posterIndex = PosterPoolPicker.initialIndex(mode: posterMode, poolCount: count, random: { Int.random(in: 0..<count) })
+            PosterPoolStore.save(SavedPosterPool(tmdbId: tmdbId, paths: pool), siteKey: site.key, videoId: v.id)
+        }
+    }
+
+    /// 进入详情时恢复上次缓存的 TMDB 海报池（固定/随机/轮播各自按规则取初始图）。
+    private func loadSavedPosterPool() {
+        guard let saved = PosterPoolStore.load(siteKey: site.key, videoId: video.id) else { return }
+        posterPool = saved.paths
+        let count = saved.paths.count
+        posterIndex = PosterPoolPicker.initialIndex(mode: posterMode, poolCount: count, random: { Int.random(in: 0..<count) })
     }
 
     @ToolbarContentBuilder
@@ -234,6 +287,7 @@ struct DetailView: View {
 
 private struct ScrollViewContent: View {
     let video: CmsVideo
+    let posterURL: String
     let metaText: String
     let loading: Bool
     let errorText: String?
@@ -258,7 +312,7 @@ private struct ScrollViewContent: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                DetailHeaderView(video: video, metaText: metaText)
+                DetailHeaderView(video: video, posterURL: posterURL, metaText: metaText)
             if loading {
                 HStack(spacing: 8) {
                     ProgressView()
@@ -290,11 +344,12 @@ private struct ScrollViewContent: View {
 
 private struct DetailHeaderView: View {
     let video: CmsVideo
+    let posterURL: String
     let metaText: String
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            PosterImage(url: video.pic, width: 110, height: 150)
+            PosterImage(url: posterURL, width: 110, height: 150)
             VStack(alignment: .leading, spacing: 5) {
                 Text(video.name).font(.title3.bold())
                 if !video.remark.isEmpty {

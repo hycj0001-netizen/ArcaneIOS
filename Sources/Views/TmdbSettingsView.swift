@@ -4,9 +4,20 @@ import SwiftUI
 struct TmdbSettingsView: View {
     @State private var config: TmdbConfig = TmdbStore.load()
     @State private var saved = false
+    @AppStorage(PosterPoolStore.modeKey) private var posterModeRaw = PosterDisplayMode.fixed.rawValue
 
     var body: some View {
         Form {
+            Section("详情页海报展示") {
+                Picker("海报展示", selection: $posterModeRaw) {
+                    ForEach(PosterDisplayMode.allCases) { mode in
+                        Text(mode.displayName).tag(mode.rawValue)
+                    }
+                }
+                Text("固定：始终第一张；随机：每次进入随机一张；轮播：海报池每 8 秒轮播一张（最多 20 张，无字优先、有字补齐）。匹配 TMDB 后会自动拉取海报池。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
             Section("TMDB 配置") {
                 SecureField("API Key（Bearer Token 或 v3 key）", text: $config.apiKey)
                 TextField("图片基础地址", text: $config.imageBase)

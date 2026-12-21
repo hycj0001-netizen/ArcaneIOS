@@ -40,6 +40,16 @@ final class TmdbClient {
         TmdbTools.posterURL(path: path, config: config)
     }
 
+    /// 拉取海报池（`/movie/{id}/images` 或 `/tv/{id}/images`）：无字优先、补有字去重、最多 20 张。
+    func posterPool(id: Int, mediaType: String = "movie") async throws -> [String] {
+        guard isConfigured else { return [] }
+        let type = mediaType == "tv" ? "tv" : "movie"
+        guard let url = URL(string: "https://api.themoviedb.org/3/\(type)/\(id)/images?include_image_language=zh,en,null") else { return [] }
+        let data = try await request(url)
+        let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        return PosterPool.build(from: PosterPool.parsePosters(obj))
+    }
+
     private func request(_ url: URL) async throws -> Data {
         var req = URLRequest(url: url)
         req.timeoutInterval = 20

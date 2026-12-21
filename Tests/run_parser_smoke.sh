@@ -47,6 +47,7 @@ swiftc -swift-version 5 -O -o "$OUT" \
   "$ROOT/Sources/Models/GestureModels.swift" \
   "$ROOT/Sources/Models/SubtitleStyleModels.swift" \
   "$ROOT/Sources/Models/BadgePackModels.swift" \
+  "$ROOT/Sources/Models/PosterPoolModels.swift" \
   "$ROOT/Sources/Services/CmsParser.swift" \
   "$ROOT/Sources/Services/BadgePackService.swift" \
   "$ROOT/Sources/Services/CmsClient.swift" \
