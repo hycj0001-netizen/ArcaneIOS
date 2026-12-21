@@ -491,5 +491,19 @@ check(ChangelogStore.entries.count >= 1 && ChangelogStore.entries.first?.version
 check(ChangelogStore.hasNewVersion(current: "1.0.60beta107") == true, "预览页显示新版本说明")
 check(AppCustomStore.displayName == "Arcane", "默认应用名")
 
+// 36. 媒体库/海报（MediaLibraryTools / PosterStyle）
+let favV = mkVideo("收藏片", remark: "", episodes: 1)
+let histV = mkVideo("历史片", remark: "", episodes: 1)
+let histFav = WatchHistoryItem(video: favV, episode: CmsEpisode(name: "正片", url: "u0"), watchedAt: now)
+let merged = MediaLibraryTools.merge(favorites: [favV], history: [histFav, WatchHistoryItem(video: histV, episode: CmsEpisode(name: "正片", url: "u1"), watchedAt: now)])
+check(merged.count == 2 && merged.first?.name == "收藏片", "媒体库合并去重（收藏在前）")
+let yV1 = mkVideo("片甲", remark: "", episodes: 1); let yV2 = mkVideo("片乙", remark: "", episodes: 1)
+check(MediaLibraryTools.group([yV1, yV2], by: .year).count >= 1, "媒体库按年份分组")
+check(MediaLibraryTools.caption("这是一个非常非常长的影片标题") == "这是一个非常非常长的影…", "海报标题截断")
+check(MediaLibraryTools.caption("短片名") == "短片名", "短标题不截断")
+check(PosterStyle.from("petal") == .petal && PosterStyle.from("bogus") == .rounded && PosterStyle.allCases.count == 3, "海报样式解析")
+check(PosterStyle.petal.cornerRadius == 20 && PosterStyle.rectangle.cornerRadius == 2, "海报圆角值")
+check(MediaLibraryGroup.allCases.count == 3, "媒体库分组方式")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

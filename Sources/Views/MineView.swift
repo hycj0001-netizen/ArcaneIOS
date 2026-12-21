@@ -52,6 +52,11 @@ struct MineView: View {
                         LabeledContent("观看活动", value: "最近7天 \(WatchStats.compute(from: appState.history).weekCount) 条")
                     }
                     NavigationLink {
+                        MediaLibraryView()
+                    } label: {
+                        LabeledContent("媒体库", value: "\(MediaLibraryTools.merge(favorites: appState.favorites, history: appState.history).count) 部")
+                    }
+                    NavigationLink {
                         FavoritesView()
                     } label: {
                         LabeledContent("我的收藏", value: "\(appState.favorites.count)")

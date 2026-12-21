@@ -55,10 +55,14 @@ private struct PosterFrame: ViewModifier {
 
 struct VideoCard: View {
     let video: CmsVideo
+    @AppStorage(PosterStyleKey.storage) private var styleRaw = PosterStyle.rounded.rawValue
+
+    private var style: PosterStyle { PosterStyle.from(styleRaw) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             PosterImage(url: video.pic, height: 150)
+                .clipShape(RoundedRectangle(cornerRadius: style.cornerRadius))
                 .overlay(alignment: .topLeading) {
                     VideoBadgesOverlay(video: video).padding(4)
                 }

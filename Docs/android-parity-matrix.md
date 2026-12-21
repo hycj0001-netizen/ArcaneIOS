@@ -35,7 +35,7 @@
 | `DoubanHot` | 豆瓣热榜 | ⬜ |
 | `TmdbCover` | TMDB 封面（`arcane_tmdb_cover`） | ⬜ |
 | `DownloadCenter` | 下载中心（`arcane_downloads`，954 KB 类） | ✅ 队列下载/暂停继续/进度/移除/仅Wi-Fi开关/详情页入队/下载完成内置播放（LocalPlayerView）/下载完成本地通知（UNUserNotificationCenter，权限开关） |
-| `MediaLibrary` / `MediaLibraryPosterFill` | 媒体库与海报填充 | ⬜ |
+| `MediaLibrary` / `MediaLibraryPosterFill` | 媒体库与海报填充 | ✅ 媒体库页（收藏+历史去重聚合、按站源/年份/类型分组） |
 | `PosterMode` / `PosterPetal` / `PosterCaptionFix` / `HeroHeight` / `HeroText` | 海报模式、海报花瓣、标题修复、首页高度与文字 | ⬜ |
 | `PureSwipe` | 纯滑动选集（`pure_swipe_episodes`） | ⬜ |
 | `PreloadSettings` / `ImageGuard` | 预加载设置（`preload_master`）、图片保护 | 🟡 设置项与偏好已接（预加载开关/选集模式/长按倍速/自动下一集/跳片头尾/比例）；缺实际预加载与图片保护 |

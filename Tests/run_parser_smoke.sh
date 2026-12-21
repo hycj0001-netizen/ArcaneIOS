@@ -27,6 +27,7 @@ swiftc -swift-version 5 -O -o "$OUT" \
   "$ROOT/Sources/Models/LogModels.swift" \
   "$ROOT/Sources/Models/WebHomeModels.swift" \
   "$ROOT/Sources/Models/ModMiscModels.swift" \
+  "$ROOT/Sources/Models/MediaLibraryModels.swift" \
   "$ROOT/Sources/Services/CmsParser.swift" \
   "$ROOT/Sources/Services/CmsClient.swift" \
   "$ROOT/Sources/Services/SubscriptionLoader.swift" \
