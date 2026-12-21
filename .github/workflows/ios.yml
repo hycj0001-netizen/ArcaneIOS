@@ -89,6 +89,7 @@ jobs:
             Sources/Models/WebHomeModels.swift \
             Sources/Models/ModMiscModels.swift \
             Sources/Models/MediaLibraryModels.swift \
+            Sources/Models/PureSwipeModels.swift \
             Sources/Services/CmsParser.swift \
             Sources/Services/CmsClient.swift \
             Sources/Services/SubscriptionLoader.swift \

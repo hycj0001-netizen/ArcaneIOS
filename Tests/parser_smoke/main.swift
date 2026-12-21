@@ -505,5 +505,17 @@ check(PosterStyle.from("petal") == .petal && PosterStyle.from("bogus") == .round
 check(PosterStyle.petal.cornerRadius == 20 && PosterStyle.rectangle.cornerRadius == 2, "海报圆角值")
 check(MediaLibraryGroup.allCases.count == 3, "媒体库分组方式")
 
+// 37. 纯滑动选集（PureSwipeTools）
+let swipeEps = [CmsEpisode(name: "第1集", url: "u1"), CmsEpisode(name: "第2集", url: "u2"), CmsEpisode(name: "第3集", url: "u3")]
+check(PureSwipeTools.episode(at: 1, in: swipeEps)?.name == "第2集", "按 page 取剧集")
+check(PureSwipeTools.episode(at: -1, in: swipeEps) == nil && PureSwipeTools.episode(at: 3, in: swipeEps) == nil, "越界 page 返回 nil")
+check(PureSwipeTools.page(for: swipeEps[2], in: swipeEps) == 2, "按剧集找 page")
+check(PureSwipeTools.page(for: CmsEpisode(name: "不存在", url: "x"), in: swipeEps) == 0, "找不到剧集返回 0")
+check(PureSwipeTools.shouldSwitch(enabled: true, page: 1, currentPage: 0, episodeCount: 3), "开启且有效切集")
+check(!PureSwipeTools.shouldSwitch(enabled: false, page: 1, currentPage: 0, episodeCount: 3), "未开启不切集")
+check(!PureSwipeTools.shouldSwitch(enabled: true, page: 0, currentPage: 0, episodeCount: 3), "相同 page 不切")
+check(!PureSwipeTools.shouldSwitch(enabled: true, page: 3, currentPage: 0, episodeCount: 3), "越界不切")
+check(!PureSwipeTools.shouldSwitch(enabled: true, page: 0, currentPage: 0, episodeCount: 1), "单集不切")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

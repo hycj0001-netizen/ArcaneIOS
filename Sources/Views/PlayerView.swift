@@ -333,6 +333,9 @@ struct PlayerView: View {
     @State private var holdingSpeed = false
     /// 播放器锁定（防误触，对应 `PlayerScreenKt` 的「锁定播放器 / 解锁播放器」）。
     @State private var isLocked = false
+    /// 纯滑动选集（对应 `PureSwipe`）：左右滑动切集。
+    @AppStorage(PureSwipeStore.enabledKey) private var pureSwipeEnabled = true
+    @State private var swipeHint: String?
 
     private let rates: [Double] = [0.75, 1.0, 1.25, 1.5, 2.0]
 
@@ -380,6 +383,24 @@ struct PlayerView: View {
             if !isLocked, (useVLC ? vlcController.isReady : controller.isReady), !controller.episodes.isEmpty {
                 episodeBar
             }
+            if let hint = swipeHint {
+                VStack {
+                    Spacer()
+                    Text(hint)
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Color.black.opacity(0.6))
+                        .clipShape(Capsule())
+                    Spacer()
+                }
+                .allowsHitTesting(false)
+                .task(id: hint) {
+                    try? await Task.sleep(nanoseconds: 1_200_000_000)
+                    swipeHint = nil
+                }
+            }
             if let msg = danmakuMessage {
                 VStack {
                     Spacer()
@@ -407,6 +428,17 @@ struct PlayerView: View {
         .navigationTitle(video.name + " " + episode.name)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(isLocked)
+        .gesture(
+            DragGesture(minimumDistance: 60)
+                .onEnded { value in
+                    guard pureSwipeEnabled, !isLocked else { return }
+                    let dx = value.translation.width
+                    let dy = value.translation.height
+                    // 只响应明显横向滑动
+                    guard abs(dx) > abs(dy) * 1.5 else { return }
+                    switchEpisode(delta: dx < 0 ? 1 : -1)
+                }
+        )
         .toolbar(content: playerToolbar)
         .onAppear {
             reloadCurrent()
@@ -504,10 +536,48 @@ struct PlayerView: View {
                     } label: {
                         Label("锁定播放器", systemImage: "lock.fill")
                     }
+                    Divider()
+                    Menu("选集") {
+                        Button("上一集") { switchEpisode(delta: -1) }
+                            .disabled(!canSwitch(delta: -1))
+                        Button("下一集") { switchEpisode(delta: 1) }
+                            .disabled(!canSwitch(delta: 1))
+                        Toggle("左右滑动切集", isOn: $pureSwipeEnabled)
+                    }
                 } label: {
                     Text(String(format: "%.2gx", activeRate))
                 }
             }
+        }
+    }
+
+    /// 当前线路剧集列表。
+    private var currentEpisodes: [CmsEpisode] { controller.episodes }
+
+    private func canSwitch(delta: Int) -> Bool {
+        let target = controller.currentEpisodeIndex + delta
+        return target >= 0 && target < currentEpisodes.count
+    }
+
+    /// 切集（供选集按钮与滑动共用）。
+    private func switchEpisode(delta: Int) {
+        let target = controller.currentEpisodeIndex + delta
+        guard let ep = PureSwipeTools.episode(at: target, in: currentEpisodes) else { return }
+        playEpisode(ep, index: target)
+        swipeHint = "\(ep.name)"
+    }
+
+    /// 播放指定剧集（统一选集条、滑动、切集按钮的播放逻辑）。
+    private func playEpisode(_ ep: CmsEpisode, index: Int) {
+        appState.recordWatch(video: video, episode: ep)
+        controller.stop()
+        vlcController.stop()
+        if useVLC {
+            let raw = ep.url.trimmingCharacters(in: .whitespacesAndNewlines)
+            let normalized = raw.hasPrefix("//") ? "https:" + raw : raw
+            if let u = URL(string: normalized) { vlcController.load(url: u) }
+        } else {
+            controller.load(video: video, episode: ep, episodeIndex: index)
         }
     }
 
@@ -648,16 +718,7 @@ struct PlayerView: View {
                 HStack(spacing: 8) {
                     ForEach(Array(controller.episodes.enumerated()), id: \.offset) { idx, ep in
                         Button {
-                            appState.recordWatch(video: video, episode: ep)
-                            controller.stop()
-                            vlcController.stop()
-                            if useVLC {
-                                let raw = ep.url.trimmingCharacters(in: .whitespacesAndNewlines)
-                                let normalized = raw.hasPrefix("//") ? "https:" + raw : raw
-                                if let u = URL(string: normalized) { vlcController.load(url: u) }
-                            } else {
-                                controller.load(video: video, episode: ep, episodeIndex: idx)
-                            }
+                            playEpisode(ep, index: idx)
                         } label: {
                             Text(ep.name)
                                 .font(.caption)

@@ -37,7 +37,7 @@
 | `DownloadCenter` | 下载中心（`arcane_downloads`，954 KB 类） | ✅ 队列下载/暂停继续/进度/移除/仅Wi-Fi开关/详情页入队/下载完成内置播放（LocalPlayerView）/下载完成本地通知（UNUserNotificationCenter，权限开关） |
 | `MediaLibrary` / `MediaLibraryPosterFill` | 媒体库与海报填充 | ✅ 媒体库页（收藏+历史去重聚合、按站源/年份/类型分组） |
 | `PosterMode` / `PosterPetal` / `PosterCaptionFix` / `HeroHeight` / `HeroText` | 海报模式、海报花瓣、标题修复、首页高度与文字 | ⬜ |
-| `PureSwipe` | 纯滑动选集（`pure_swipe_episodes`） | ⬜ |
+| `PureSwipe` | 纯滑动选集（`pure_swipe_episodes`） | ✅ 播放页左右滑动切集 + 上一集/下一集菜单 + 开关（PureSwipeTools） |
 | `PreloadSettings` / `ImageGuard` | 预加载设置（`preload_master`）、图片保护 | 🟡 设置项与偏好已接（预加载开关/选集模式/长按倍速/自动下一集/跳片头尾/比例）；缺实际预加载与图片保护 |
 | `ThemeUtil` / `AnimStyle` / `NavFade` / `ExitSmooth` | 主题、动画样式、导航淡入淡出、平滑退出 | 🟡 4 套主题（黑曜石/浅色/冰白/炫彩）与主题色/背景已接入；动画未做 |
 | `BadgeSeed` / `BadgeEdit` / `BadgeLabel` / `BadgeMod` | 徽章系统（种子、编辑、标签） | ✅ 7 个内置徽章规则 + 自定义添加/删除/恢复默认 + 影片卡片叠加 |
