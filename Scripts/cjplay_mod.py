@@ -292,6 +292,18 @@ def main() -> int:
     }
     if car_bytes is not None:
         mods[ASSETS_CAR] = car_bytes
+
+    # 根目录 loose 图标（老式/通知/设置位）：同步换成 cjplay 图标，和 Assets.car 保持一致
+    loose_changed = []
+    icon_source = Image.open(src_icon).convert("RGB")
+    for name, px in (("AppIcon60x60@2x.png", 120), ("AppIcon76x76@2x~ipad.png", 152)):
+        key = APP_PREFIX + name
+        if key in zin.namelist():
+            tmp_loose = os.path.join(os.path.dirname(os.path.abspath(out_ipa)), "_cjplay_loose_%d.png" % px)
+            icon_source.resize((px, px), Image.LANCZOS).save(tmp_loose, "PNG")
+            mods[key] = open(tmp_loose, "rb").read()
+            os.remove(tmp_loose)
+            loose_changed.append(name)
     if source_doc_bytes is not None:
         mods[SOURCE_DOC] = source_doc_bytes
     adds = {FA + "assets/app_icons/" + APP_ICON_ID + ".webp": cjplay_icon_bytes}
@@ -333,10 +345,11 @@ def main() -> int:
     print("图标选项：新增 assets/app_icons/%s.webp（192×192 webp），icons.json 分组 BieCuiLe → %s" % (APP_ICON_ID, DISPLAY_NAME))
     print("AssetManifest：新增 %d 项，共 %d 项" % (len(added_assets), len(manifest)))
     if car_bytes is not None:
-        print("默认桌面图标：替换 Assets.car（%d → %d 字节；AppIcon=cjplay 图标，LaunchImage=白底占位）" % (
+        print("默认桌面图标：替换 Assets.car（%d → %d 字节；AppIcon=cjplay 图标，LaunchImage=cjplay 品牌启动图）" % (
             len(zin.read(ASSETS_CAR)), len(car_bytes)))
     else:
         print("默认桌面图标：未找到 ModAssets/Assets.car，保持 BieCuiLe 原图标")
+    print("根目录 loose 图标：替换 %s" % (", ".join(loose_changed) if loose_changed else "（原包没有对应文件）"))
     print("Dart AOT 等长补丁：%d 处（长度不变）%s" % (len(patch_report), kinds))
     for kind in ("ascii-brand", "ascii-brand-space", "utf16-brand", "qq-text", "qq-number", "qq-url"):
         items = [r for r in patch_report if r[0] == kind]

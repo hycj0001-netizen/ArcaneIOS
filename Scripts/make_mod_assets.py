@@ -9,7 +9,7 @@ import os
 import shutil
 import sys
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "Resources", "Assets.xcassets", "AppIcon.appiconset")
@@ -42,16 +42,26 @@ def main() -> int:
         "info": {"author": "xcode", "version": 1},
     })
 
-    # LaunchImage：Flutter 模板启动图位（白底），保留 imageview 占位避免 LaunchScreen 缺资源
+    # LaunchImage：cjplay 品牌启动图（透明底 + 居中圆角应用图标）。
+    # BieCuiLe 的 LaunchScreen storyboard 沿用 Flutter 模板：UIImageView 100×100 pt，scaleAspectFit 显示 LaunchImage。
     li = os.path.join(DST, "LaunchImage.imageset")
     os.makedirs(li)
+    icon = Image.open(os.path.join(SRC, "icon-1024.png")).convert("RGBA")
     images = []
-    for scale, px in (("1x", 48), ("2x", 96), ("3x", 144)):
+    for scale, px in (("1x", 100), ("2x", 200), ("3x", 300)):
         name = "LaunchImage.png" if scale == "1x" else "LaunchImage@%s.png" % scale
-        Image.new("RGB", (px, px), (255, 255, 255)).save(os.path.join(li, name), "PNG")
+        canvas = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+        glyph = int(round(px * 0.84))
+        glyph_img = icon.resize((glyph, glyph), Image.LANCZOS)
+        mask = Image.new("L", (glyph, glyph), 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, glyph - 1, glyph - 1), radius=int(round(glyph * 0.2237)), fill=255)
+        glyph_img.putalpha(mask)
+        off = (px - glyph) // 2
+        canvas.alpha_composite(glyph_img, (off, off))
+        canvas.save(os.path.join(li, name), "PNG")
         images.append({"filename": name, "idiom": "universal", "scale": scale})
     write_json(os.path.join(li, "Contents.json"), {"images": images, "info": {"author": "xcode", "version": 1}})
-    print("ModAssets.xcassets generated at", DST)
+    print("ModAssets.xcassets generated at", DST, "（AppIcon + 品牌 LaunchImage 100/200/300）")
     return 0
 
 
