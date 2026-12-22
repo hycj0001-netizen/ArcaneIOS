@@ -923,5 +923,13 @@ check(PythonSourceTools.decodeText("print('你好')".data(using: .utf8)!) == "pr
 let pyFiltered = PythonSourceTools.filter([("csp_Demo.py", "def main(): pass"), ("notes.txt", "x"), ("py_Demo.py", "class A: pass"), ("csp_Other.py", "import os")])
 check(pyFiltered.count == 2 && pyFiltered[0].name == "Demo" && pyFiltered[1].name == "Other", "Python 源批量过滤只留 .py 且按源名去重")
 
+// 63. Python 源文件名映射（站点 api ↔ 本地导入的 .py；嵌入式 CPython 运行时）
+check(PythonSourceTools.localFileName(forAPI: "csp_DoubanSearch") == "csp_DoubanSearch.py", "csp_ 类名映射到同名 .py")
+check(PythonSourceTools.localFileName(forAPI: "https://example.com/src/foo.py?v=1#x") == "foo.py", "远程 .py 地址取最后一段作文件名")
+check(PythonSourceTools.localFileName(forAPI: "https://example.com/src/bar.py") == "bar.py", ".py 文件名保持")
+check(PythonSourceTools.localFileName(forAPI: "  ") == nil, "空 api 无候选文件名")
+check(PythonSourceTools.candidateFileNames(forAPI: "csp_DoubanSearch") == ["csp_DoubanSearch.py"], "候选文件名列表")
+check(PythonSourceTools.localFileName(forAPI: "py_Demo") == "py_Demo.py", "Python 源名补 .py")
+
 print(failures == 0 ? "\nALL PASS" : "\nFAILURES: \(failures)")
 exit(failures == 0 ? 0 : 1)

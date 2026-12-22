@@ -249,9 +249,12 @@ struct DetailView: View {
             maybeAutoPlay()
             return
         }
-        guard site.isCms || (site.isSpider && appState.jsSpiderReady) else {
-            if site.isSpider && !appState.jsSpiderReady {
-                errorText = "该片源是 csp_ 爬虫源，需先在「我的 → JS 爬虫运行时」安装引擎包并启动"
+        let usePython = PythonSpiderClient.requiresPython(site)
+        guard site.isCms || usePython || (site.isSpider && appState.jsSpiderReady) else {
+            if site.isSpider {
+                errorText = site.isJarSpider
+                    ? "该站点是 Android JAR 爬虫源；可到「我的 → Python 源导入」导入同名 Python 源（\(PythonSourceTools.localFileName(forAPI: site.api) ?? "csp_xxx.py")）后重试，或换用 HTTP / JS / Python 源"
+                    : "该片源是爬虫源，需先在「我的 → JS 爬虫运行时」启动 JS 运行时"
             }
             return
         }
@@ -259,9 +262,14 @@ struct DetailView: View {
         loading = true
         defer { loading = false }
         do {
-            let d = site.isSpider
-                ? try await JSSpiderClient().detail(site: site, id: video.id)
-                : try await CmsClient.detail(site: site, id: video.id)
+            let d: CmsVideo
+            if usePython {
+                d = try await PythonSpiderClient(site: site).detail(id: video.id)
+            } else if site.isSpider {
+                d = try await JSSpiderClient().detail(site: site, id: video.id)
+            } else {
+                d = try await CmsClient.detail(site: site, id: video.id)
+            }
             if !d.episodes.isEmpty && d.episodes.contains(where: { !$0.isEmpty }) {
                 detail = d
                 sourceIndex = 0

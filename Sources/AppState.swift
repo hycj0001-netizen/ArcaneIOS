@@ -249,8 +249,12 @@ final class AppState: ObservableObject {
         return jsSpiderReady
     }
 
-    /// 解析爬虫源的播放地址（playerContent），返回可直接播放的 url。
+    /// 解析爬虫源的播放地址（playerContent），返回可直接播放的 url；Python 源走嵌入式 CPython。
     func resolveSpiderPlay(site: TVBoxSite, flag: String, id: String) async throws -> String {
+        if PythonSpiderClient.requiresPython(site) {
+            let r = try await PythonSpiderClient(site: site).player(flag: flag, id: id)
+            return r.url
+        }
         let r = try await JSSpiderClient().player(site: site, flag: flag, id: id)
         return r.url
     }
@@ -374,8 +378,12 @@ final class AppState: ObservableObject {
             do {
                 let latest: CmsVideo
                 if site.isSpider {
-                    guard jsSpiderReady else { failures += 1; continue }
-                    latest = try await spider.detail(site: site, id: entry.video.id)
+                    if PythonSpiderClient.requiresPython(site) {
+                        latest = try await PythonSpiderClient(site: site).detail(id: entry.video.id)
+                    } else {
+                        guard jsSpiderReady else { failures += 1; continue }
+                        latest = try await spider.detail(site: site, id: entry.video.id)
+                    }
                 } else if site.isCms {
                     latest = try await CmsClient.detail(site: site, id: entry.video.id)
                 } else {
@@ -518,15 +526,38 @@ final class AppState: ObservableObject {
         activeSiteKey = site.key
         resetContent()
         if site.isSpider {
-            // 只有 api 以 .js 结尾的才是内置 Node 引擎（tvbox_js）能执行的 TVBox JS 源；
-            // csp_xxx 是 Android JAR/DEX 爬虫类名，.py 是 FongMi Python 源，iOS 版都没有对应的运行环境。
+            // Python 源优先：api 以 .py 结尾，或 csp_ 站点在本地有同名导入的 .py（如 csp_DoubanSearch.py）。
+            if PythonSpiderClient.requiresPython(site) {
+                contentState = .loading
+                do {
+                    let py = PythonSpiderClient(site: site)
+                    let cats = try await py.categories()
+                    guard activeSiteKey == site.key else { return }
+                    categories = cats
+                    currentCategoryId = cats.first?.id
+                    let list = try await py.videos(categoryId: cats.first?.id, page: 1)
+                    guard activeSiteKey == site.key else { return }
+                    videos = list
+                    currentPage = 1
+                    hasMore = list.count >= 10
+                    contentState = .loaded
+                    log("INFO", "Python 源「\(site.name)」加载成功：分类 \(cats.count) 个、首屏 \(list.count) 条")
+                } catch {
+                    guard activeSiteKey == site.key else { return }
+                    let msg = CmsClient.friendly(error)
+                    contentState = .failed("Python 源加载失败：\(msg)")
+                    log("ERROR", "Python 源「\(site.name)」加载失败：\(msg)")
+                }
+                return
+            }
+            // 其余只有 api 以 .js 结尾的才是内置 Node 引擎（tvbox_js）能执行的 TVBox JS 源；
+            // csp_xxx 是 Android JAR/DEX 爬虫类名，iOS 版不能直接执行。
             guard site.isJSSource else {
-                if site.isPythonSource {
-                    contentState = .failed("「\(site.name)」是 FongMi Python 源（api 以 .py 结尾）。iOS 版目前没有内置 Python 运行时，这类源在 iOS 上运行不了；请改用 HTTP JSON/XML 采集源，或 api 以 .js 结尾的 TVBox JS 源。")
-                } else if site.isJarSpider {
-                    contentState = .failed("「\(site.name)」是 Android JAR 爬虫源（\(site.api.isEmpty ? site.key : site.api)）。这类源需要 Android 的 Java 运行环境（dex/jar），iOS 版无法执行；请在订阅里改用 HTTP JSON/XML 采集源，或 api 以 .js 结尾的 TVBox JS 源。")
+                if site.isJarSpider {
+                    let expected = PythonSourceTools.localFileName(forAPI: site.api) ?? "csp_xxx.py"
+                    contentState = .failed("「\(site.name)」是 Android JAR 爬虫源（\(site.api.isEmpty ? site.key : site.api)），需要 Android 的 Java 环境，iOS 版不能直接执行。可到「我的 → Python 源导入」导入同名 Python 源（\(expected)）后重试；或改用 HTTP JSON/XML 采集源、api 以 .js 结尾的 TVBox JS 源。")
                 } else {
-                    contentState = .failed("「\(site.name)」是爬虫源（\(site.api.isEmpty ? site.key : site.api)），当前 iOS 版支持 HTTP JSON/XML 采集源与 api 以 .js 结尾的 TVBox JS 源。")
+                    contentState = .failed("「\(site.name)」是爬虫源（\(site.api.isEmpty ? site.key : site.api)），当前 iOS 版支持 HTTP JSON/XML 采集源、Python 源与 api 以 .js 结尾的 TVBox JS 源。")
                 }
                 return
             }
@@ -587,11 +618,17 @@ final class AppState: ObservableObject {
     func loadVideos(categoryId: String?, page: Int, append: Bool) async {
         guard let site = activeSite else { return }
         if site.isSpider {
-            guard jsSpiderReady else { return }
+            let usePython = PythonSpiderClient.requiresPython(site)
+            if !usePython { guard jsSpiderReady else { return } }
             let key = site.key
             if append { contentState = .loading } else { contentState = .loading; videos = [] }
             do {
-                let list = try await JSSpiderClient().videos(site: site, categoryId: categoryId, page: page)
+                let list: [CmsVideo]
+                if usePython {
+                    list = try await PythonSpiderClient(site: site).videos(categoryId: categoryId, page: page)
+                } else {
+                    list = try await JSSpiderClient().videos(site: site, categoryId: categoryId, page: page)
+                }
                 guard activeSiteKey == key else { return }
                 if append { videos.append(contentsOf: list) } else { videos = list }
                 currentPage = page
@@ -796,7 +833,7 @@ final class AppState: ObservableObject {
 
     /// 可搜索站源（用于搜索页的站源选择与「@源名」语法）：HTTP 采集源 + 已就绪的 csp_ 爬虫源。
     var searchableSites: [TVBoxSite] {
-        sites.filter { ($0.isCms || ($0.isSpider && jsSpiderReady)) && $0.searchable }
+        sites.filter { ($0.isCms || ($0.isSpider && (jsSpiderReady || PythonSpiderClient.requiresPython($0)))) && $0.searchable }
     }
 
     /// 搜索：支持 `@源名 关键词`（SiteSearch 只搜指定站源）与 `!关键词`（ExactSearch 精确搜索）。
@@ -826,7 +863,7 @@ final class AppState: ObservableObject {
             let hasSpider = sites.contains { $0.isSpider && $0.searchable }
             searchState = .failed(query.siteName != nil
                 ? "没有名为「\(query.siteName ?? "")」的可搜索站源"
-                : (hasSpider ? "当前只有 csp_ 爬虫源，JS 运行时尚未就绪（我的 → JS 爬虫运行时）" : "当前订阅没有可搜索的站源"))
+                : (hasSpider ? "当前只有爬虫源，但 JS/Python 运行时尚未就绪（我的 → JS 爬虫运行时 / Python 源导入）" : "当前订阅没有可搜索的站源"))
             return
         }
         searchState = .loading
@@ -840,6 +877,9 @@ final class AppState: ObservableObject {
             for site in limited {
                 group.addTask {
                     if site.isSpider {
+                        if PythonSpiderClient.requiresPython(site) {
+                            return (try? await PythonSpiderClient(site: site).videos(categoryId: nil, page: 1, keyword: query.keyword)) ?? []
+                        }
                         return (try? await spider.videos(site: site, categoryId: nil, page: 1, keyword: query.keyword)) ?? []
                     }
                     return (try? await CmsClient.search(site: site, keyword: query.keyword)) ?? []

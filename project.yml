@@ -27,6 +27,9 @@ targets:
       - path: Resources/badge-builtin
         type: folder
         buildPhase: resources
+      - path: PythonRuntime/python.bundle
+        type: folder
+        buildPhase: resources
     info:
       path: Resources/Info.plist
       properties:
@@ -68,6 +71,434 @@ targets:
       - framework: Vendor/NodeMobile.xcframework
         embed: true
         codeSign: true
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._ARC4.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._Salsa20.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._chacha20.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._pkcs1_decode.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._raw_aes.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._raw_arc2.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._raw_blowfish.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._raw_cast.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._raw_cbc.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._raw_cfb.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._raw_ctr.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._raw_des.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._raw_des3.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._raw_ecb.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._raw_eksblowfish.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._raw_ocb.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Cipher._raw_ofb.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._BLAKE2b.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._BLAKE2s.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._MD2.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._MD4.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._MD5.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._RIPEMD160.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._SHA1.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._SHA224.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._SHA256.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._SHA384.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._SHA512.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._ghash_portable.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._k12.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._keccak.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Hash._poly1305.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Math._nat.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Protocol._scrypt.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.PublicKey._curve25519.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.PublicKey._ec_nat.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.PublicKey._ed25519.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.PublicKey._mldsa.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.PublicKey._mlkem.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Util._cpuid_c.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Crypto.Util._strxor.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/Python.framework
+        embed: true
+        codeSign: true
+        link: true
+      - framework: PythonRuntime/Frameworks/_asyncio.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_bisect.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_blake2.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_bz2.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_cffi_backend.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_codecs_cn.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_codecs_hk.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_codecs_iso2022.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_codecs_jp.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_codecs_kr.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_codecs_tw.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_contextvars.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_csv.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_ctypes.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_datetime.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_dbm.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_decimal.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_elementtree.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_hashlib.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_heapq.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_interpchannels.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_interpqueues.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_interpreters.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_json.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_lsprof.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_lzma.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_md5.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_multibytecodec.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_multiprocessing.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_opcode.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_pickle.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_posixshmem.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_queue.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_random.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_sha1.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_sha2.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_sha3.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_socket.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_sqlite3.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_ssl.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_statistics.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_struct.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_uuid.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/_zoneinfo.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/array.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/binascii.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/charset_normalizer.cd.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/charset_normalizer.md.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/cmath.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/fcntl.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/lxml._elementpath.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/lxml.builder.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/lxml.etree.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/lxml.html._difflib.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/lxml.html.diff.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/lxml.objectify.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/lxml.sax.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/math.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/mmap.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/pyexpat.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/resource.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/select.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/termios.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/unicodedata.framework
+        embed: true
+        codeSign: true
+        link: false
+      - framework: PythonRuntime/Frameworks/zlib.framework
+        embed: true
+        codeSign: true
+        link: false
 schemes:
   ArcaneIOS:
     build:

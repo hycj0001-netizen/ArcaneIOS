@@ -150,7 +150,7 @@ struct MineView: View {
                             .font(.footnote)
                             .foregroundStyle(.orange)
                     }
-                    Text("NodeMobile (Node 18.20.4) 与内置 JS 引擎引导包（engine/index.js、index.config.js）已随 App 打包，订阅里有 JS 源时会自动启动。支持 api 以 .js 结尾的 TVBox JS 源；csp_ 开头的 Android JAR 源与 api 以 .py 结尾的 FongMi Python 源需要额外运行环境，当前 iOS 版不支持。")
+                    Text("NodeMobile (Node 18.20.4) 与内置 JS 引擎引导包随 App 打包，订阅里有 JS 源（api 以 .js 结尾）时会自动启动。Python 源（api 以 .py 结尾，或 csp_ 站点配同名 .py 导入源，如 csp_DoubanSearch.py）由内置 CPython 3.13 运行。Android JAR 源没有 Java 环境，需用同名 Python 源替代，或换用 HTTP / JS / Python 源。")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }

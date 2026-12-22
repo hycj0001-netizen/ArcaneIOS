@@ -43,6 +43,28 @@ enum PythonSourceTools {
         return lower.contains("def ") || lower.contains("class ") || lower.contains("import ")
     }
 
+    /// 站点 api → 本地源文件名：去掉查询串/锚点并取最后一段，如 `csp_DoubanSearch` → `csp_DoubanSearch.py`、
+    /// `https://host/x/foo.py?v=1` → `foo.py`。
+    static func localFileName(forAPI api: String) -> String? {
+        var s = api.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.isEmpty { return nil }
+        if let idx = s.firstIndex(where: { $0 == "?" || $0 == "#" }) { s = String(s[..<idx]) }
+        if let url = URL(string: s), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
+            s = url.lastPathComponent
+        } else {
+            s = (s as NSString).lastPathComponent
+        }
+        guard !s.isEmpty else { return nil }
+        return s.lowercased().hasSuffix(".py") ? s : s + ".py"
+    }
+
+    /// 站点 api 可能对应的本地 .py 文件名候选（目前就是按 api 推导出的文件名）。
+    /// csp_DoubanSearch 这类 Android JAR 类名，只要用户导入同名 `csp_DoubanSearch.py` 就能走 Python 运行时。
+    static func candidateFileNames(forAPI api: String) -> [String] {
+        if let name = localFileName(forAPI: api) { return [name] }
+        return []
+    }
+
     /// 解码 .py 文件字节：先按 UTF-8，失败再尝试 GB18030（中文 Python 源常见），最后 ISO-8859-1。
     /// 返回 nil 表示无法作为文本读取（空文件返回空串）。
     static func decodeText(_ data: Data) -> String? {

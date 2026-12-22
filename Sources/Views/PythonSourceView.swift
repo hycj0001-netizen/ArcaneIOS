@@ -15,7 +15,7 @@ struct PythonSourceView: View {
                 VStack(spacing: 10) {
                     Image(systemName: "doc.badge.gearshape").font(.system(size: 44)).foregroundStyle(.secondary)
                     Text("还没有导入 Python 源").font(.headline)
-                    Text("选择多个 .py 文件批量导入；导入后会保存在本机。iOS 端运行 py 源还需要 Python 运行时（当前版本尚未集成）。")
+                    Text("选择多个 .py 文件批量导入，导入后会保存在本机并由内置 Python 3.13 运行：api 为 http(s)://…py 的站点自动使用；csp_ 类名的站点需要同名 .py（例如 csp_DoubanSearch.py）。")
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal)
                     Button("选择 .py 文件") { showImporter = true }
                         .buttonStyle(.borderedProminent)
@@ -122,7 +122,7 @@ struct PythonSourceView: View {
         var summary = "已导入 \(parsed.count) 个 Python 源（\(saved) 个已保存到本机）"
         if skipped > 0 { summary += "，忽略 \(skipped) 个非 .py 文件" }
         if !failed.isEmpty { summary += "，读取失败：\(failed.joined(separator: "、"))" }
-        summary += "。运行 py 源还需要 Python 运行时。"
+        summary += "。已保存，api 为 .py 的站点与同名 csp_ 站点会直接使用内置 Python 3.13 运行。"
         message = summary
     }
 }
