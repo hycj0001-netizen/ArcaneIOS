@@ -14,8 +14,11 @@
      新图标 cjplay_<包>_<id>.<ext>），新增图标全部注册进 AssetManifest.bin。
   3. 新增 cjplay 应用图标选项：assets/app_icons/cjplay.webp（192×192，取 ArcaneIOS 的 1024 图标），
      icons.json 追加 {id: cjplay, name: cjplay, group: cjplay}。
-  4. 不改动：Flutter AOT 二进制（Runner / App.framework/App）、所有运行时 framework、界面逻辑；
-     成品未签名，需自行重签安装。
+  4. Dart AOT 等长文本补丁：版本行/可见文案 BieCuiLe → cjplay，QQ 群联系方式/群号/加群 URL/提示置空。
+  5. 默认桌面图标：若存在 ModAssets/Assets.car（CI 用 macOS actool 由 Resources/ModAssets.xcassets 编译，
+     见 .github/workflows/cjplay-assets.yml），替换 IPA 根目录 Assets.car —— AppIcon 为 cjplay 图标，
+     LaunchImage 为白底占位。原始 BieCuiLe 启动图不再存在于 car 中。
+  6. 不改动：Runner、其他运行时 framework、界面逻辑；成品未签名，需自行重签安装。
 """
 import json
 import os
@@ -35,6 +38,7 @@ MANIFEST_PATH = FA + "AssetManifest.bin"
 ICONS_JSON = FA + "assets/app_icons/icons.json"
 SOURCE_DOC = FA + "assets/ai/source_authoring.md"
 APP_BIN = APP_PREFIX + "Frameworks/App.framework/App"
+ASSETS_CAR = APP_PREFIX + "Assets.car"
 
 DISPLAY_NAME = "cjplay"
 BUNDLE_ID = "com.cjplay.app"
@@ -271,6 +275,13 @@ def main() -> int:
     for kind, *_ in patch_report:
         kinds[kind] = kinds.get(kind, 0) + 1
 
+    # ---------- 5.6 默认桌面图标：替换 Assets.car（由 macOS actool 在 CI 编译） ----------
+    car_path = os.path.join(arcane_dir, "ModAssets", "Assets.car")
+    car_bytes = None
+    if os.path.isfile(car_path):
+        car_bytes = open(car_path, "rb").read()
+        assert car_bytes[:8] == b"BOMStore", "ModAssets/Assets.car 不是有效的 BOMStore car"
+
     # ---------- 6. 写新 IPA ----------
     mods = {
         PACK_PATH: pack_bytes,
@@ -279,6 +290,8 @@ def main() -> int:
         APP_PREFIX + "Info.plist": plist_bytes,
         APP_BIN: patched_app,
     }
+    if car_bytes is not None:
+        mods[ASSETS_CAR] = car_bytes
     if source_doc_bytes is not None:
         mods[SOURCE_DOC] = source_doc_bytes
     adds = {FA + "assets/app_icons/" + APP_ICON_ID + ".webp": cjplay_icon_bytes}
@@ -319,6 +332,11 @@ def main() -> int:
     print("  合并后 %d 条 / %d 组，包名 %s" % (len(pack["filters"]), len(pack["groups"]), pack["name"]))
     print("图标选项：新增 assets/app_icons/%s.webp（192×192 webp），icons.json 分组 BieCuiLe → %s" % (APP_ICON_ID, DISPLAY_NAME))
     print("AssetManifest：新增 %d 项，共 %d 项" % (len(added_assets), len(manifest)))
+    if car_bytes is not None:
+        print("默认桌面图标：替换 Assets.car（%d → %d 字节；AppIcon=cjplay 图标，LaunchImage=白底占位）" % (
+            len(zin.read(ASSETS_CAR)), len(car_bytes)))
+    else:
+        print("默认桌面图标：未找到 ModAssets/Assets.car，保持 BieCuiLe 原图标")
     print("Dart AOT 等长补丁：%d 处（长度不变）%s" % (len(patch_report), kinds))
     for kind in ("ascii-brand", "ascii-brand-space", "utf16-brand", "qq-text", "qq-number", "qq-url"):
         items = [r for r in patch_report if r[0] == kind]
