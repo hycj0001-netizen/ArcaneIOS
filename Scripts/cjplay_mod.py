@@ -245,6 +245,55 @@ def main() -> int:
             it["name"] = DISPLAY_NAME + "（原版）"
     if not any(i.get("id") == APP_ICON_ID for i in icons):
         icons.append({"id": APP_ICON_ID, "name": DISPLAY_NAME, "group": DISPLAY_NAME})
+
+    # ---------- 2b. cjplay 主题图标变体（4 个 192×192 webp，同为 cjplay 分组） ----------
+    from PIL import ImageDraw, ImageFilter
+    base_icon = Image.open(src_icon).convert("RGBA")
+    work_dir = os.path.dirname(os.path.abspath(out_ipa))
+
+    def _rounded_icon(size):
+        glyph = base_icon.resize((size, size), Image.LANCZOS)
+        mask = Image.new("L", (size, size), 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, size - 1, size - 1), radius=int(round(size * 0.2237)), fill=255)
+        glyph.putalpha(mask)
+        return glyph
+
+    def _gradient_bg(c1, c2):
+        g = Image.new("RGB", (192, 192))
+        px = g.load()
+        for y in range(192):
+            for x in range(192):
+                t = (x + y) / 382.0
+                px[x, y] = tuple(int(c1[i] * (1 - t) + c2[i] * t) for i in range(3))
+        return g.convert("RGBA")
+
+    def _variant_icon(c1, c2, glow=None):
+        canvas = _gradient_bg(c1, c2)
+        glyph = _rounded_icon(136)
+        if glow is not None:
+            outline = Image.new("L", (192, 192), 0)
+            outline.paste(glyph.split()[3], (28, 28))
+            outline = outline.filter(ImageFilter.GaussianBlur(9))
+            tinted = Image.new("RGBA", (192, 192), glow + (0,))
+            tinted.putalpha(outline.point(lambda v: int(v * 0.75)))
+            canvas.alpha_composite(tinted)
+        canvas.alpha_composite(glyph, (28, 28))
+        return canvas.convert("RGB")
+
+    variant_specs = [
+        ("cjplay_dark", "cjplay 暗夜", (10, 14, 28), (27, 38, 66), None),
+        ("cjplay_gold", "cjplay 金色", (22, 16, 8), (70, 50, 18), None),
+        ("cjplay_blue", "cjplay 蓝紫", (43, 108, 246), (156, 107, 255), None),
+        ("cjplay_glow", "cjplay 霓光", (7, 7, 11), (22, 14, 44), (150, 110, 255)),
+    ]
+    variant_bytes = {}
+    for vid, vname, c1, c2, glow in variant_specs:
+        tmp_var = os.path.join(work_dir, "_cjplay_%s.webp" % vid)
+        _variant_icon(c1, c2, glow).save(tmp_var, "WEBP", quality=92)
+        variant_bytes["assets/app_icons/%s.webp" % vid] = open(tmp_var, "rb").read()
+        os.remove(tmp_var)
+        if not any(i.get("id") == vid for i in icons):
+            icons.append({"id": vid, "name": vname, "group": DISPLAY_NAME})
     icons_bytes = json.dumps(icons_json, ensure_ascii=False, indent=1).encode("utf-8")
 
     # ---------- 3. 内置文档品牌化 ----------
@@ -261,7 +310,7 @@ def main() -> int:
     # ---------- 5. AssetManifest ----------
     manifest = manifest_codec.loads(zin.read(MANIFEST_PATH))
     added_assets = []
-    for rel in list(new_icon_files.keys()) + ["assets/app_icons/" + APP_ICON_ID + ".webp"]:
+    for rel in list(new_icon_files.keys()) + ["assets/app_icons/" + APP_ICON_ID + ".webp"] + list(variant_bytes.keys()):
         if rel not in manifest:
             manifest[rel] = [{"asset": rel}]
             added_assets.append(rel)
@@ -307,6 +356,8 @@ def main() -> int:
     if source_doc_bytes is not None:
         mods[SOURCE_DOC] = source_doc_bytes
     adds = {FA + "assets/app_icons/" + APP_ICON_ID + ".webp": cjplay_icon_bytes}
+    for rel, data in variant_bytes.items():
+        adds[FA + rel] = data
     for rel, data in new_icon_files.items():
         adds[FA + rel] = data
 
@@ -342,7 +393,8 @@ def main() -> int:
     for title, n in stats.items():
         print("   - %-14s +%d" % (title, n))
     print("  合并后 %d 条 / %d 组，包名 %s" % (len(pack["filters"]), len(pack["groups"]), pack["name"]))
-    print("图标选项：新增 assets/app_icons/%s.webp（192×192 webp），icons.json 分组 BieCuiLe → %s" % (APP_ICON_ID, DISPLAY_NAME))
+    print("图标选项：新增 assets/app_icons/%s.webp + cjplay 主题变体 %s（192×192 webp），icons.json 分组 BieCuiLe → %s" % (
+        APP_ICON_ID, ", ".join(v[0] for v in variant_specs), DISPLAY_NAME))
     print("AssetManifest：新增 %d 项，共 %d 项" % (len(added_assets), len(manifest)))
     if car_bytes is not None:
         print("默认桌面图标：替换 Assets.car（%d → %d 字节；AppIcon=cjplay 图标，LaunchImage=cjplay 品牌启动图）" % (
