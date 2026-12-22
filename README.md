@@ -28,20 +28,25 @@ APK 无法机械转成 IPA，因此这里逐模块用 iOS 原生实现等价功�
 - [x] M2 解码增强：接入 MobileVLCKit 3.7.5（libvlc，LGPL）作为万能解码后备内核——`VLCPlayerController`/`VLCPlayerView`/`PlaybackEngine`（auto 按后缀选择：m3u8/mp4/mov 走 AVPlayer，其余走 VLC），我的页可切默认内核；Podfile + CI `pod install` + 关闭脚本沙箱（修复 CocoaPods embed rsync 被拒）；M2 构建产出 32.5 MB IPA（含 VLC）
 - [x] M3 预备：还原原包 Node 宿主脚本到 `Resources/nodejs-project/`（sha256 校验 12/12）、集成 nodejs-mobile v18.20.4 xcframework（NodeRunner ObjC++ 桥 + NodeHost 启动封装）、M3 调研文档
 - [x] M3 桥接：`JSBridge`（对 `tvbox_js/host.js` 的 `/rpc` 契约：init/homeVideo/homeVod/categoryContent/detailContent/searchContent/playerContent，token 鉴权、HTTP 500 `{error}` 透传）+ `JSMessageServer`（Network.framework 本地 `/msg` 服务，接收 `catpawPort`/`catpawJsPort` 上报并 attach 到 JSBridge，经 `CATPAW_DART_MSG_PORT` 注入 Node）；9 项真实 HTTP 冒烟断言通过并纳入 CI
-- [ ] M3 余项：把 csp_ 源路由进 JSBridge（需 Node 运行时实测）、引擎包（index.js/index.config.js）安装流程、Python 运行时、弹幕、多仓、直播 JSON 源
+- [ ] M3 余项：JS 源（api 以 `.js` 结尾）、Python 源（见 parity 44）已可用；直播 JSON 源、多仓、弹幕增强待做
 - [x] 线路徽章包（对应 APK `assets/badge-builtin` / `BadgeSeed` / `MediaBadgeStore`）：从 APK 还原 5 套离线包 Gold（默认第一）、Obsidian（第二）、Glow Bar、Elite、VoidXO Tinted，共 655 条规则 + 655 个本地图标；`BadgePackMatcher` 正则匹配、显式分辨率防误标（720P 不被 4K 规则误标、多分辨率并存宁缺勿错）、分辨率>HDR>其余排序、最多两条；大小默认 60%（30%~100% 可调）；`BadgePackSettingsView` 可切换启用的包、修改每个包的订阅地址并重新下载（失败保留原规则）、恢复内置离线规则；详情页线路选择器接入 `LineBadgePackView`（图标徽章 + 文字兜底）；`Scripts/prepare_badge_packs.py` 可重复还原；+20 断言（总计 387）
 - [x] 详情页海报池（对应 TMDB 设置 / beta18/51~53/56~58）：`PosterDisplayMode` 固定 / 随机 / 轮播三种展示方式（默认固定，TMDB 设置页可切）；`PosterPool` 解析 `images.posters` 并按「无字优先、有字补齐、评分降序、按 file_path 去重、最多 20 张」组池；`PosterCarouselGuard` 用代次令牌 + 8 秒最小翻页间隔守卫保证单链计时；`TmdbClient.posterPool(id:)` 在线拉取 `/movie/{id}/images`；本地按站点+视频缓存海报池（最多 300 条）下次进详情恢复；详情页头部按模式取图；+14 断言（总计 401）
 - [x] 重播按钮 + 站点删除名单按订阅隔离（对应 beta133 / beta135）：播放页选集条左侧加「重播」胶囊（与选集同款样式，AVPlayer 与 VLC 都 seek 到 0 后自动播放、当前倍速保持、清掉当前集续播进度；画中画小窗里不出现）；`SubscriptionHiddenSites` 按订阅保存被删站点 key（`arcane.siteDeletedBySub.v1`，旧版全局名单自动迁移到当前订阅）；更新当前订阅（下拉刷新/重新加载）成功后只清该订阅的隐藏名单、其它订阅保持隐藏；手动恢复只清当前订阅；移除订阅时清理对应名单；站点管理页说明文案写明更新订阅后会回来；+8 断言（总计 409）
 - [x] 首页长按删除站点 + 浅灰磨砂确认弹窗（对应 beta104 / beta134）：`HomeView` 站点胶囊长按（受「允许删除站点」开关与当前订阅守卫控制）弹出 `FrostedConfirmDialog`（浅灰底 + 细白边 + 圆角，取消灰钮、删除/恢复蓝钮白字）；新增可复用 `.frostedConfirm(...)` 视图修饰器，站点管理页「恢复全部已删除站点」确认弹窗也统一用它；确认文案写明更新订阅后会回来、其它订阅不受影响；`SiteDeleteGuard` 守卫与文案为纯逻辑；+2 断言（总计 411）
 - [x] 真机反馈修复 · JS 源与 Python 源导入（mod parity 43）：从 APK 还原 `assets/js-bootstrap` 为内置 JS 引擎引导包（`Resources/nodejs-project/engine/index.js + index.config.js`，`Scripts/prepare_node_payload.py` 一并还原；`NodeHost` 在旧的 Application Support 目录缺 engine 时自动补齐）；订阅里有 JS 源时自动启动 Node；`JSBridge` 按真实 `tvbox_js/host.js + worker.js` 契约修正（短名 method `init/home/category/detail/search/play`，init 的初始化参数走顶层 `extend`，search 带 page，play 带 `[]` 与 vipFlags，identity=`key|api`）；`TVBoxSite` 区分 TVBox JS 源（type=3 且 api 去掉 ?/# 后以 `.js` 结尾）、FongMi Python 源（`.py`）与 Android JAR 爬虫（`csp_` 类名），仅 JS 源路由到 Node，其余给出真实原因；Python 源导入修复：文件选择器改用任意文件后按 `.py` 过滤、安全作用域返回值不再作为硬门槛、UTF-8/GB18030 解码、导入结果落盘 `Application Support/ArcanePythonSources/` 并在重进页面时恢复、删除/清空同步、失败逐条提示；+7 断言（总计 418）+ JS 桥 17 条更新并通过；本地用真实 `tvbox_js/host.js` 在 Node 上跑通六个 RPC 方法
+- [x] 以 BieCuiLe iOS 1.2.0 为底座的 CPython 3.13 运行时接入（mod parity 44）：拆包确认 BieCuiLe 为闭源 Flutter AOT（无 Dart 源码，界面不可改），但它的 serious_python 运行时资产可复用——`Scripts/extract_biecuile_python.py` 从 IPA 还原 `Python.framework`（3.13.15）、`python.bundle`（stdlib 752 个 pyc、site-packages 含 requests/lxml/bs4/pyquery/Crypto/certifi 等 1858 项、app 内 runner.py + base/spider.py）与 106 个扩展模块 `.framework`（按 `.fwork` 占位解析）到 `PythonRuntime/`；新增 ObjC 桥 `Sources/Python/ArcanePythonRuntime.{h,m}`（直接声明 CPython C API，`Py_Initialize` → `PYTHONHOME/PYTHONPATH` → 调 `arcane_bridge.call`，GIL 用 `PyGILState_Ensure/Release`）、`PythonRuntime.swift`（主线程首初始化 + 专用串行队列）、`python.bundle/app/arcane_bridge.py`；`PythonSpiderClient` 按 runner.py 契约调用（home/category/detail/search/player，同 JS 短名）；`TVBoxSite` 的 `.py` 源（api 以 `.py` 结尾，下载缓存到 `ArcanePythonSourceCache`）及带同名本地 `.py` 的 `csp_` 站点（如导入 `csp_DoubanSearch.py` 即匹配 `csp_DoubanSearch`）在首页/详情/搜索/追剧/播放/分类加载全部路由到嵌入式 CPython；`project.yml` 嵌入 Python + 106 扩展 frameworks 并以 folder reference 打包 python.bundle；+6 断言（总计 424），CI 构建通过、IPA 73.4 MB
 - [ ] M4 对齐 beta107 mod 行为（MPV 进度同步、长按删除、网盘封面、TMDB）
 - [ ] M5 真机回归：与 APK 逐页对照
+- [ ] 待做（BieCuiLe 剩余底座）：mpv/FFmpeg 播放栈（BieCuiLe 用 media_kit + Mpv.framework + FFmpeg 全家族，本工程仍用 AVPlayer+VLC）、PHP 源（spider.php）、HTML/WebView 源（webapp_host.js）、本地 file: JS 源目录、JAR 源直接执行（仍需同名 Python 源替代）
 
 ## 关于 csp_ 爬虫源
 
-原包绝大多数站点是 `type: 3 / api: csp_xxx` 的爬虫源，依赖 Android 端的 libnode.so（Node 22）与 Chaquopy（CPython 3.10）。
-iOS 版当前可用的是 HTTP JSON/XML 采集源；爬虫源在 App 内会明确提示需要 M3 运行时，不会静默失败。
-后续 M3 的路线是 NodeMobile / JavaScriptCore 承载 drpy/js 源，Python-Apple-support 承载 py 源。
+原包绝大多数站点是 `type: 3 / api: csp_xxx` 的 Android JAR 爬虫类名，依赖 Android 的 Java 环境；iOS 没有 JVM，不能直接执行 jar。
+iOS 版现在可用的三条路：
+1. **Python 源**：api 以 `http(s)://…py` 结尾的站点自动用内置 CPython 3.13 运行；`csp_XXX` 站点到「我的 → Python 源导入」导入同名 `.py`（文件名 `csp_XXX.py`）后，该站点自动改用 Python 源运行；
+2. **TVBox JS 源**：api 去掉 `?/#` 后以 `.js` 结尾的站点由 Node 18.20.4 + 内置 js-bootstrap 引擎执行；
+3. **HTTP 采集源**：api 为 http(s) 采集接口（JSON/XML）。
+所选源使用哪种运行时由 `PythonSpiderClient.requiresPython` / `site.isJSSource` / `site.isCms` 自动判定。
 
 ## 构建
 
