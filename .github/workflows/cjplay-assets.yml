@@ -1,0 +1,43 @@
+name: cjplay mod assets
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "Resources/ModAssets.xcassets/**"
+      - ".github/workflows/cjplay-assets.yml"
+  workflow_dispatch:
+
+jobs:
+  actool:
+    name: Compile mod Assets.car
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Compile ModAssets.xcassets with actool
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/out"
+          mkdir -p "$OUT"
+          xcrun actool Resources/ModAssets.xcassets \
+            --compile "$OUT" \
+            --platform iphoneos \
+            --minimum-deployment-target 15.0 \
+            --app-icon AppIcon \
+            --output-partial-info-plist "$OUT/partial-info.plist" \
+            --errors --warnings
+          ls -la "$OUT"
+
+      - name: Upload Assets.car
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-assets-car
+          path: ${{ runner.temp }}/out/Assets.car
+          if-no-files-found: error
