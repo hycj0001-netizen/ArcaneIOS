@@ -13,3 +13,7 @@ Vendor/
 .DS_Store
 # Generated plist (XcodeGen writes it from project.yml)
 Resources/Info.plist
+
+# Python 工具缓存
+__pycache__/
+
