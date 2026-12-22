@@ -20,6 +20,7 @@
 import json
 import os
 import plistlib
+import re
 import sys
 import zipfile
 
@@ -33,6 +34,7 @@ PACK_PATH = BADGE_DIR + "pack.json"
 MANIFEST_PATH = FA + "AssetManifest.bin"
 ICONS_JSON = FA + "assets/app_icons/icons.json"
 SOURCE_DOC = FA + "assets/ai/source_authoring.md"
+APP_BIN = APP_PREFIX + "Frameworks/App.framework/App"
 
 DISPLAY_NAME = "cjplay"
 BUNDLE_ID = "com.cjplay.app"
@@ -98,6 +100,63 @@ def build_plist(raw: bytes, version: str) -> bytes:
             item["UTTypeDescription"] = DISPLAY_NAME + " 备份"
     pl["UTExportedTypeDeclarations"] = utis
     return plistlib.dumps(pl, fmt=plistlib.FMT_BINARY, sort_keys=False)
+
+
+def patch_aot(app: bytes):
+    """Dart AOT 快照等长字符串补丁（只改显示文案/无效化跳转，不改对象长度，不移动任何偏移）。
+
+    - 版本行前缀：独立 ASCII 串 "BieCuiLe"（8）→ "cjplay. "（8），"BieCuiLe "（9）→ "cjplay.  "（9）；
+    - UTF-16 显示文本内 "BieCuiLe"（8 码元）→ "cjplay  "（8 码元）；
+    - 去掉 QQ 群联系方式：两处副标题、群号 "1081010521"、加群跳转 URL、失败提示，全部替换为等长空格。
+    UA / 加密盐 / 文件名等参与逻辑的旧名常量保持原样。
+    """
+    buf = bytearray(app)
+    report = []
+
+    def span(start: int, old: bytes, new: bytes, kind: str):
+        assert len(old) == len(new), (kind, len(old), len(new))
+        assert buf[start:start + len(old)] == old, (kind, start)
+        buf[start:start + len(old)] = new
+        report.append((kind, start, len(old), old, new))
+
+    # 1) UTF-16 文案中的 BieCuiLe（协议、诊断、HTML 页面标题等显示文本）
+    old16 = "BieCuiLe".encode("utf-16-le")
+    new16 = "cjplay  ".encode("utf-16-le")
+    for m in re.finditer(re.escape(old16), app):
+        span(m.start(), old16, new16, "utf16-brand")
+
+    # 2) 独立 ASCII 品牌常量（版本行/关于页用；逻辑串如 UA、加密盐、文件名不动）
+    for m in re.finditer(rb"BieCuiLe", app):
+        p = m.start()
+        prev = app[p - 1] if p > 0 else 0
+        nxt = app[p + 8] if p + 8 < len(app) else 0
+        if not (32 <= prev <= 126) and not (32 <= nxt <= 126):
+            span(p, b"BieCuiLe", b"cjplay. ", "ascii-brand")
+    for m in re.finditer(rb"BieCuiLe ", app):
+        p = m.start()
+        prev = app[p - 1] if p > 0 else 0
+        nxt = app[p + 9] if p + 9 < len(app) else 0
+        if not (32 <= prev <= 126) and not (32 <= nxt <= 126):
+            span(p, b"BieCuiLe ", b"cjplay.  ", "ascii-brand-space")
+
+    # 3) QQ 群联系方式：文案、群号、跳转 URL、提示语全部变等长空格
+    phrases = [
+        "QQ 群 1081010521 · 点击加群，长按复制群号",
+        "QQ 群 · 点击加群，长按复制群号",
+        "没能打开加群页面，群号已复制",
+    ]
+    for phrase in phrases:
+        old = phrase.encode("utf-16-le")
+        new = (" " * len(phrase)).encode("utf-16-le")
+        for m in re.finditer(re.escape(old), app):
+            span(m.start(), old, new, "qq-text")
+    for m in re.finditer(rb"1081010521", app):
+        span(m.start(), b"1081010521", b" " * 10, "qq-number")
+    url_re = re.compile(rb"https://qun\.qq\.com/[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+")
+    for m in url_re.finditer(app):
+        span(m.start(), m.group(0), b" " * len(m.group(0)), "qq-url")
+
+    return bytes(buf), report
 
 
 def main() -> int:
@@ -204,12 +263,21 @@ def main() -> int:
             added_assets.append(rel)
     manifest_bytes = manifest_codec.dumps(manifest)
 
+    # ---------- 5.5 Dart AOT 等长文本补丁 ----------
+    original_app = zin.read(APP_BIN)
+    patched_app, patch_report = patch_aot(original_app)
+    assert len(patched_app) == len(original_app)
+    kinds = {}
+    for kind, *_ in patch_report:
+        kinds[kind] = kinds.get(kind, 0) + 1
+
     # ---------- 6. 写新 IPA ----------
     mods = {
         PACK_PATH: pack_bytes,
         MANIFEST_PATH: manifest_bytes,
         ICONS_JSON: icons_bytes,
         APP_PREFIX + "Info.plist": plist_bytes,
+        APP_BIN: patched_app,
     }
     if source_doc_bytes is not None:
         mods[SOURCE_DOC] = source_doc_bytes
@@ -251,6 +319,23 @@ def main() -> int:
     print("  合并后 %d 条 / %d 组，包名 %s" % (len(pack["filters"]), len(pack["groups"]), pack["name"]))
     print("图标选项：新增 assets/app_icons/%s.webp（192×192 webp），icons.json 分组 BieCuiLe → %s" % (APP_ICON_ID, DISPLAY_NAME))
     print("AssetManifest：新增 %d 项，共 %d 项" % (len(added_assets), len(manifest)))
+    print("Dart AOT 等长补丁：%d 处（长度不变）%s" % (len(patch_report), kinds))
+    for kind in ("ascii-brand", "ascii-brand-space", "utf16-brand", "qq-text", "qq-number", "qq-url"):
+        items = [r for r in patch_report if r[0] == kind]
+        if not items:
+            continue
+        if kind == "qq-url":
+            print("   - %-18s %d 处（URL 长 %d 字节 → 等长空格）" % (kind, len(items), items[0][2]))
+        elif kind == "qq-number":
+            print("   - %-18s %d 处（群号 → 等长空格）" % (kind, len(items)))
+        elif kind == "qq-text":
+            print("   - %-18s %d 处（%r → 等长空格）" % (kind, len(items), items[0][3].decode("utf-16-le")[:26]))
+        elif kind == "ascii-brand":
+            print("   - %-18s %d 处（%r → %r）" % (kind, len(items), items[0][3].decode(), items[0][4].decode()))
+        elif kind == "ascii-brand-space":
+            print("   - %-18s %d 处（%r → %r）" % (kind, len(items), items[0][3].decode(), items[0][4].decode()))
+        else:
+            print("   - %-18s %d 处（UTF-16 显示文本 BieCuiLe → cjplay  ）" % (kind, len(items)))
     return 0
 
 
